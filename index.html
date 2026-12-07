@@ -1,0 +1,3846 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="TANKsampah — Prototipe aplikasi pengelolaan sampah rumah tangga pintar yang ramah lansia." />
+  <meta name="theme-color" content="#15803D" />
+  <title>TANKsampah — Aplikasi Pengelolaan Sampah Pintar</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2315803D'/%3E%3Cpath d='M48 14C30 14 16 25 16 42c0 3.2.8 6.1 2.1 8.7 3.3 1 6.9 1.5 10.7 1.5 15.1 0 21.2-12.3 21.2-29.3 0-3.1-.6-6.1-2-8.9Z' fill='%23DCFCE7'/%3E%3Cpath d='M17 51c6.5-9 15-19.2 27.5-30' stroke='%2315803D' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ts-primary-dark: #15803D;
+      --ts-primary: #16A34A;
+      --ts-primary-light: #DCFCE7;
+      --ts-warning: #EA5808;
+      --ts-warning-light: #FFEDD5;
+      --ts-danger: #DC2626;
+      --ts-danger-light: #FEE2E2;
+      --ts-yellow: #EAB308;
+      --ts-yellow-light: #FEF9C3;
+      --ts-yellow-dark: #854D0E;
+      --ts-bg: #F8FAFC;
+      --ts-surface: #FFFFFF;
+      --ts-text: #0F172A;
+      --ts-text-secondary: #475569;
+      --ts-border: #CBD5E1;
+      --ts-preview-bg: #E2E8F0;
+      --ts-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+      /* Golden-ratio Splash Scale (base 17px, phi = 1.618) */
+      --type-tagline: 17px;
+      --lh-tagline: 28px;
+      --type-wordmark: 44px;
+      --lh-wordmark: 52px;
+      --leaf-size: 72px;
+      --gap-leaf: 16px;
+      --gap-tagline: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      font-family: 'Plus Jakarta Sans', 'Inter', Arial, sans-serif;
+      background-color: var(--ts-preview-bg);
+      color: var(--ts-text);
+      -webkit-font-smoothing: antialiased;
+      font-kerning: normal;
+      text-rendering: optimizeLegibility;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid var(--ts-primary);
+      outline-offset: 2px;
+    }
+
+    /* Desktop Preview Stage & 390x844 Mobile Frame */
+    .preview-stage {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .mobile-frame {
+      width: 390px;
+      height: 844px;
+      background-color: var(--ts-bg);
+      border: 1px solid var(--ts-border);
+      border-radius: 36px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 430px) {
+      body {
+        background-color: var(--ts-bg);
+      }
+
+      .preview-stage {
+        padding: 0;
+        min-height: 100dvh;
+      }
+
+      .mobile-frame {
+        width: 100%;
+        height: 100dvh;
+        border: none;
+        border-radius: 0;
+      }
+    }
+
+    /* Views (5 Internal Slides) */
+    .app-view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      background-color: var(--ts-bg);
+      position: relative;
+    }
+
+    .app-view.is-active {
+      display: flex;
+      animation: view-enter 0.28s var(--ts-ease) both;
+    }
+
+    @keyframes view-enter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* === SLIDE 1: SPLASH SCREEN === */
+    #view-splash {
+      background-color: var(--ts-surface);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      user-select: none;
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+    }
+
+    #view-splash.is-leaving {
+      pointer-events: none;
+      animation: splash-fade-out 0.35s var(--ts-ease) forwards;
+    }
+
+    @keyframes splash-fade-out {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    .splash-lockup {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .splash-leaf {
+      width: var(--leaf-size);
+      height: var(--leaf-size);
+      margin-bottom: var(--gap-leaf);
+      transform-origin: 50% 62%;
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    .splash-wordmark {
+      margin: 0;
+      font-size: var(--type-wordmark);
+      line-height: var(--lh-wordmark);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ts-primary-dark);
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    .splash-tagline {
+      margin: var(--gap-tagline) 0 0 0;
+      font-size: var(--type-tagline);
+      line-height: var(--lh-tagline);
+      font-weight: 600;
+      color: var(--ts-primary);
+      will-change: transform, opacity;
+      opacity: 0;
+    }
+
+    /* === SHARED HEADER ARCH === */
+    .app-header {
+      background-color: var(--ts-primary-dark);
+      color: #FFFFFF;
+      padding: 16px 20px 22px 20px;
+      border-bottom-left-radius: 36px;
+      border-bottom-right-radius: 36px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .header-icon-btn {
+      min-width: 48px;
+      min-height: 48px;
+      border-radius: 16px;
+      background-color: #166534;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border: 1px solid #22C55E;
+      cursor: pointer;
+      transition: transform 0.14s var(--ts-ease), background-color 0.2s ease;
+    }
+
+    .header-icon-btn:hover {
+      background-color: #14532D;
+    }
+
+    .header-icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .header-icon-btn.is-muted {
+      background-color: #0F172A;
+      border-color: #94A3B8;
+    }
+
+    .back-pill-btn {
+      min-height: 48px;
+      padding: 0 16px;
+      border-radius: 9999px;
+      background-color: #166534;
+      color: #FFFFFF;
+      border: 1px solid #22C55E;
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s var(--ts-ease), background-color 0.2s ease;
+    }
+
+    .back-pill-btn:hover {
+      background-color: #14532D;
+    }
+
+    .back-pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background-color: var(--ts-danger);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--ts-primary-dark);
+    }
+
+    .notif-badge.hidden {
+      display: none;
+    }
+
+    /* Subtle Sound Status Pill Toast */
+    .sound-status-pill {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background-color: #0F172A;
+      color: #FFFFFF;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 55;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s var(--ts-ease), transform 0.22s var(--ts-ease);
+      white-space: nowrap;
+    }
+
+    .sound-status-pill.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* === SCROLLABLE CONTENT AREA === */
+    .view-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 20px 24px 20px;
+      scrollbar-width: thin;
+      scrollbar-color: #CBD5E1 #F8FAFC;
+    }
+
+    .view-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .view-scroll::-webkit-scrollbar-track {
+      background: #FFFFFF;
+      border-radius: 9999px;
+    }
+
+    .view-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+      border: 1px solid #FFFFFF;
+    }
+
+    .scroll-light-x {
+      scrollbar-width: thin;
+      scrollbar-color: #CBD5E1 #F8FAFC;
+    }
+
+    .scroll-light-x::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .scroll-light-x::-webkit-scrollbar-track {
+      background: #FFFFFF;
+      border-radius: 9999px;
+    }
+
+    .scroll-light-x::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+      border: 1px solid #FFFFFF;
+    }
+
+    /* === BENTO GRID & FLAT-SOLID CARDS === */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .bento-full {
+      grid-column: 1 / -1;
+    }
+
+    .bento-card {
+      background-color: var(--ts-surface);
+      border: 1px solid var(--ts-border);
+      border-radius: 24px;
+      padding: 18px;
+      transition: border-color 0.2s ease, transform 0.15s var(--ts-ease);
+    }
+
+    .bento-tile-btn {
+      width: 100%;
+      text-align: left;
+      background-color: var(--ts-surface);
+      border: 1.5px solid var(--ts-border);
+      border-radius: 24px;
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s var(--ts-ease);
+    }
+
+    .bento-tile-btn:hover {
+      border-color: var(--ts-primary);
+    }
+
+    .bento-tile-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Live indicator dot */
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: var(--ts-primary);
+      display: inline-block;
+      animation: live-dot-fade 2.2s ease-in-out infinite;
+    }
+
+    @keyframes live-dot-fade {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* === SHARED BUTTONS (Elderly Accessible >= 48px) === */
+    .btn-pill-primary {
+      width: 100%;
+      min-height: 58px;
+      border-radius: 9999px;
+      background-color: var(--ts-primary-dark);
+      color: #FFFFFF;
+      font-size: 18px;
+      font-weight: 800;
+      border: none;
+      padding: 14px 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background-color 0.2s ease, transform 0.14s var(--ts-ease);
+    }
+
+    .btn-pill-primary:hover {
+      background-color: var(--ts-primary);
+    }
+
+    .btn-pill-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-pill-secondary {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 9999px;
+      background-color: var(--ts-surface);
+      color: var(--ts-text);
+      font-size: 16px;
+      font-weight: 800;
+      border: 1.5px solid var(--ts-border);
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.14s var(--ts-ease);
+    }
+
+    .btn-pill-secondary:hover {
+      border-color: var(--ts-primary);
+    }
+
+    .btn-pill-secondary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-pill-danger {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 9999px;
+      background-color: var(--ts-danger-light);
+      color: var(--ts-danger);
+      font-size: 16px;
+      font-weight: 800;
+      border: 1.5px solid var(--ts-danger);
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s var(--ts-ease);
+    }
+
+    .btn-pill-danger:active {
+      transform: scale(0.97);
+    }
+
+    /* === SMART BIN ANIMATION === */
+    .trash-bin-svg {
+      animation: bin-idle 3.2s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    .bin-lid-group {
+      animation: lid-idle 3.2s ease-in-out infinite;
+      transform-origin: 36px 38px;
+    }
+
+    @keyframes bin-idle {
+      0%, 100% { transform: rotate(-1.2deg); }
+      50% { transform: rotate(1.2deg); }
+    }
+
+    @keyframes lid-idle {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      50% { transform: rotate(-2.5deg) translateY(-1.5px); }
+    }
+
+    .cap-pop {
+      animation: cap-bump 0.26s var(--ts-ease);
+    }
+
+    @keyframes cap-bump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    .reminder-card {
+      transition: opacity 0.3s ease, transform 0.3s ease, max-height 0.35s ease, padding 0.35s ease;
+      max-height: 360px;
+      overflow: hidden;
+    }
+
+    .reminder-card.is-dismissing {
+      opacity: 0;
+      transform: translateY(-6px);
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-width: 0;
+    }
+
+    /* === SELECTABLE CHOICES (ANGKUT & PILAH) === */
+    .choice-card {
+      width: 100%;
+      text-align: left;
+      background-color: var(--ts-surface);
+      border: 2px solid var(--ts-border);
+      border-radius: 22px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.14s var(--ts-ease);
+    }
+
+    .choice-card:active {
+      transform: scale(0.98);
+    }
+
+    .choice-card.is-selected {
+      background-color: var(--ts-primary-light);
+      border-color: var(--ts-primary);
+    }
+
+    .choice-check {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      border: 2px solid var(--ts-border);
+      background-color: var(--ts-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #FFFFFF;
+    }
+
+    .choice-card.is-selected .choice-check {
+      background-color: var(--ts-primary);
+      border-color: var(--ts-primary);
+    }
+
+    .pill-choice {
+      min-height: 50px;
+      border-radius: 9999px;
+      border: 2px solid var(--ts-border);
+      background-color: var(--ts-surface);
+      color: var(--ts-text);
+      font-size: 16px;
+      font-weight: 700;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.14s var(--ts-ease);
+    }
+
+    .pill-choice:active {
+      transform: scale(0.97);
+    }
+
+    .pill-choice.is-selected {
+      background-color: var(--ts-primary-light);
+      border-color: var(--ts-primary);
+      color: var(--ts-primary-dark);
+    }
+
+    .pill-choice.is-selected-yellow {
+      background-color: var(--ts-yellow-light);
+      border-color: var(--ts-yellow);
+      color: var(--ts-yellow-dark);
+    }
+
+    /* === STAGE CARD ENTRANCE, SEARCHING & SIMULATED MAP === */
+    .stage-anim {
+      animation: view-enter 0.24s var(--ts-ease) both;
+    }
+
+    .search-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      background-color: var(--ts-primary);
+      animation: dot-pulse 1.2s ease-in-out infinite;
+    }
+
+    .search-dot:nth-child(2) { animation-delay: 0.2s; }
+    .search-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes dot-pulse {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+
+    .sim-map {
+      position: relative;
+      width: 100%;
+      height: 244px;
+      background-color: #E2E8F0;
+      border: 2px solid var(--ts-border);
+      border-radius: 24px;
+      overflow: hidden;
+    }
+
+    .driver-marker {
+      position: absolute;
+      transition: left 2000ms linear, top 2000ms linear;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+    }
+
+    /* === QUIZ SHAKE & CONFETTI === */
+    @keyframes quiz-shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .quiz-shake {
+      animation: quiz-shake 0.4s ease-in-out;
+    }
+
+    .confetti-stage {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -12px;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      pointer-events: none;
+      animation: confetti-fall 1.6s ease-out forwards;
+    }
+
+    @keyframes confetti-fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(220px) rotate(320deg); opacity: 0; }
+    }
+
+    .donut-segment {
+      transition: stroke-dasharray 500ms var(--ts-ease), stroke-dashoffset 500ms var(--ts-ease);
+    }
+
+    /* === TABS & FILTERS (HISTORY) === */
+    .segmented-tabs {
+      background-color: var(--ts-surface);
+      border: 1px solid var(--ts-border);
+      border-radius: 9999px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .seg-tab {
+      min-height: 48px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ts-text-secondary);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .seg-tab.is-active {
+      background-color: var(--ts-primary-dark);
+      color: #FFFFFF;
+    }
+
+    .filter-chip {
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      border: 1.5px solid var(--ts-border);
+      background-color: var(--ts-surface);
+      color: var(--ts-text-secondary);
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .filter-chip.is-active {
+      background-color: var(--ts-primary-light);
+      border-color: var(--ts-primary);
+      color: var(--ts-primary-dark);
+    }
+
+    .list-item-card {
+      width: 100%;
+      text-align: left;
+      border-radius: 22px;
+      border: 1.5px solid var(--ts-border);
+      padding: 15px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.14s var(--ts-ease);
+    }
+
+    .list-item-card:active {
+      transform: scale(0.98);
+    }
+
+    .list-item-card.is-unread {
+      background-color: var(--ts-primary-light);
+      border-color: var(--ts-primary);
+    }
+
+    .list-item-card.is-read {
+      background-color: var(--ts-surface);
+    }
+
+    /* === SHARED BOTTOM NAVIGATION (3 ITEMS) === */
+    .bottom-nav {
+      background-color: var(--ts-surface);
+      border-top: 1px solid var(--ts-border);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 8px 12px 12px 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .bottom-nav.hidden {
+      display: none;
+    }
+
+    .nav-item {
+      min-height: 56px;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ts-text-secondary);
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.14s var(--ts-ease);
+    }
+
+    .nav-item:active {
+      transform: scale(0.95);
+    }
+
+    .nav-item.is-active {
+      background-color: var(--ts-primary-light);
+      color: var(--ts-primary-dark);
+    }
+
+    /* === SHARED IN-FRAME DIALOG === */
+    .frame-overlay {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+
+    .frame-overlay.is-open {
+      display: flex;
+    }
+
+    .frame-dialog {
+      width: 100%;
+      max-height: 84%;
+      overflow-y: auto;
+      background-color: var(--ts-surface);
+      border-radius: 24px;
+      padding: 22px 20px;
+      border: 1px solid var(--ts-border);
+      animation: dialog-pop 0.22s var(--ts-ease) both;
+    }
+
+    @keyframes dialog-pop {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Simulated Chat Bubbles */
+    .chat-bubble-driver {
+      align-self: flex-start;
+      max-width: 85%;
+      background-color: #F1F5F9;
+      color: var(--ts-text);
+      border-radius: 20px 20px 20px 6px;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .chat-bubble-user {
+      align-self: flex-end;
+      max-width: 85%;
+      background-color: var(--ts-primary-dark);
+      color: #FFFFFF;
+      border-radius: 20px 20px 6px 20px;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-view.is-active,
+      .stage-anim,
+      .frame-dialog,
+      .cap-pop,
+      .live-dot,
+      .trash-bin-svg,
+      .bin-lid-group,
+      .search-dot,
+      .quiz-shake,
+      .confetti-piece,
+      #view-splash.is-leaving {
+        animation: none !important;
+      }
+
+      .driver-marker,
+      .donut-segment,
+      .reminder-card,
+      .sound-status-pill {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="preview-stage">
+    <div class="mobile-frame" aria-label="TANKsampah Mobile Application">
+
+      <!-- Subtle Sound Feedback Pill -->
+      <div id="soundStatusPill" class="sound-status-pill" role="status" aria-live="polite"></div>
+
+      <!-- =========================================================
+           SLIDE 1: SPLASH SCREEN (Golden-Ratio + Smooth Leaf Fall)
+           ========================================================= -->
+      <section id="view-splash" class="app-view is-active" aria-label="Layar Pembuka TANKsampah">
+        <div class="splash-lockup">
+          <div id="splashLeaf" class="splash-leaf" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="72" height="72" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M52 10C30 10 14 23 14 43C14 46.8 14.9 50.2 16.4 53.2C20.2 54.4 24.4 55 28.8 55C46.5 55 54 40.5 54 20.5C54 16.8 53.3 13.3 52 10Z" fill="#16A34A" />
+              <path d="M15 54C22.5 43.5 32.5 31.5 47 19" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+              <path d="M27 39L22 31M36 29L30 22M31 35L40 36" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h1 id="splashWordmark" class="splash-wordmark">TANKsampah</h1>
+          <p id="splashTagline" class="splash-tagline">Kelola Sampah,<br />Jaga Lingkungan</p>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 2: SMART HOMEPAGE (Bento Dashboard + IoT Capacity)
+           ========================================================= -->
+      <section id="view-home" class="app-view" aria-label="Beranda TANKsampah">
+        <header class="app-header">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-[#DCFCE7] flex items-center justify-center" aria-hidden="true">
+                <svg viewBox="0 0 64 64" width="24" height="24" fill="none">
+                  <path d="M52 10C30 10 14 23 14 43C14 46.8 14.9 50.2 16.4 53.2C20.2 54.4 24.4 55 28.8 55C46.5 55 54 40.5 54 20.5C54 16.8 53.3 13.3 52 10Z" fill="#15803D" />
+                  <path d="M15 54C22.5 43.5 32.5 31.5 47 19" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" />
+                </svg>
+              </span>
+              <span class="text-[20px] font-extrabold tracking-tight text-white">TANKsampah</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="homeSoundBtn" type="button" class="header-icon-btn js-sound-toggle" data-no-click-sfx="true" aria-label="Pengaturan suara">
+                <svg class="js-icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg class="js-icon-sound-off hidden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+              </button>
+
+              <button id="homeBellBtn" type="button" class="header-icon-btn" aria-label="Buka Riwayat dan Notifikasi">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span id="homeBellBadge" class="notif-badge hidden">0</span>
+              </button>
+            </div>
+          </div>
+
+          <h2 class="text-[28px] leading-[1.2] font-extrabold text-white m-0">Halo, Bapak/Ibu!</h2>
+          <p class="text-[16px] leading-[1.4] font-semibold text-[#DCFCE7] mt-1 mb-0">
+            Yuk, jaga lingkungan tetap bersih.
+          </p>
+        </header>
+
+        <div class="view-scroll">
+          <div class="bento-grid">
+            <!-- Audio Unlock Prompt -->
+            <div id="homeAudioUnlock" class="bento-full hidden rounded-2xl bg-[#DCFCE7] border border-[#16A34A] px-4 py-3 flex items-center justify-between gap-3">
+              <span class="text-[14px] font-bold text-[#15803D]">Ketuk untuk mengaktifkan efek suara</span>
+              <button id="homeUnlockAudioBtn" type="button" class="px-4 py-2 min-h-[48px] rounded-full bg-[#15803D] text-white text-[14px] font-bold border-none cursor-pointer">
+                Aktifkan
+              </button>
+            </div>
+
+            <!-- Visual Threshold Toast -->
+            <div id="homeToast" class="bento-full hidden rounded-2xl p-3.5 border-2 flex items-start gap-3" role="status" aria-live="polite">
+              <span id="homeToastIcon" class="shrink-0 mt-1" aria-hidden="true"></span>
+              <div class="flex-1 min-w-0">
+                <p id="homeToastTitle" class="text-[16px] font-extrabold m-0"></p>
+                <p id="homeToastMsg" class="text-[14px] font-semibold m-0 mt-0.5 leading-snug"></p>
+              </div>
+              <button id="homeToastClose" type="button" class="min-w-[48px] min-h-[48px] rounded-full bg-white text-[#0F172A] font-extrabold border border-[#CBD5E1] cursor-pointer shrink-0" aria-label="Tutup peringatan">
+                ✕
+              </button>
+            </div>
+
+            <!-- BENTO HERO: SMART BIN MONITORING (Asymmetric Split) -->
+            <section class="bento-card bento-full" aria-label="Kondisi Tong Sampah">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-[20px] font-extrabold text-[#0F172A] m-0">Kondisi Tong Sampah</h3>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-extrabold shrink-0">
+                  <span class="live-dot"></span>
+                  Simulasi IoT
+                </span>
+              </div>
+
+              <div class="grid grid-cols-[120px_1fr] items-center gap-4">
+                <!-- Left: 2D Smart Bin SVG -->
+                <div class="flex items-center justify-center">
+                  <svg class="trash-bin-svg" viewBox="0 0 144 168" width="116" height="136" fill="none" aria-hidden="true">
+                    <g class="bin-lid-group">
+                      <rect x="54" y="16" width="36" height="10" rx="5" fill="#0F172A" />
+                      <rect id="binLidBar" x="22" y="24" width="100" height="16" rx="8" fill="#16A34A" style="transition: fill 500ms ease;" />
+                    </g>
+                    <rect id="binBodyOutline" x="28" y="44" width="88" height="112" rx="18" fill="#F1F5F9" stroke="#16A34A" stroke-width="5" style="transition: stroke 500ms ease;" />
+                    <defs>
+                      <clipPath id="binInnerClip"><rect x="33" y="49" width="78" height="102" rx="13" /></clipPath>
+                    </defs>
+                    <g clip-path="url(#binInnerClip)">
+                      <rect id="binSvgFill" x="33" y="135.7" width="78" height="15.3" fill="#16A34A" style="transition: y 800ms ease, height 800ms ease, fill 500ms ease;" />
+                      <line x1="38" y1="83" x2="54" y2="83" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round" />
+                      <line x1="38" y1="117" x2="54" y2="117" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round" />
+                    </g>
+                    <circle cx="72" cy="64" r="6" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5" />
+                    <circle id="binSensorDot" cx="72" cy="64" r="3" fill="#16A34A" />
+                  </svg>
+                </div>
+
+                <!-- Right: Big Readout & Status -->
+                <div class="min-w-0">
+                  <div id="homeCapValue" class="text-[46px] leading-none font-extrabold text-[#0F172A] tabular-nums mb-2">
+                    15%
+                  </div>
+                  <div id="homeStatusPill" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[15px] font-extrabold mb-2">
+                    <span id="homeStatusIcon" aria-hidden="true"></span>
+                    <span id="homeStatusLabel">AMAN</span>
+                  </div>
+                  <p id="homeStatusMsg" class="text-[16px] leading-snug font-bold text-[#0F172A] m-0">
+                    Tong masih memiliki banyak ruang.
+                  </p>
+                  <p class="text-[13px] font-semibold text-[#475569] m-0 mt-1">
+                    Kapasitas tong saat ini
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <!-- BENTO TILE 1: LIVE PICKUP STATUS -->
+            <button id="homeBentoPickup" type="button" class="bento-tile-btn">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-10 h-10 rounded-2xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                    <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                    <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                  </svg>
+                </span>
+                <span class="text-[12px] font-extrabold text-[#475569]">Angkut →</span>
+              </div>
+              <div>
+                <p id="homePickupTileTitle" class="text-[16px] font-extrabold text-[#0F172A] m-0">Siap Dipanggil</p>
+                <p id="homePickupTileSub" class="text-[13px] font-semibold text-[#475569] m-0 mt-0.5">Pesan petugas ke rumah</p>
+              </div>
+            </button>
+
+            <!-- BENTO TILE 2: LIVE SORTING SUMMARY -->
+            <button id="homeBentoSorting" type="button" class="bento-tile-btn">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-10 h-10 rounded-2xl bg-[#FEF9C3] text-[#854D0E] flex items-center justify-center" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+                  </svg>
+                </span>
+                <span class="text-[12px] font-extrabold text-[#475569]">Pilah →</span>
+              </div>
+              <div>
+                <p id="homeSortTileTitle" class="text-[16px] font-extrabold text-[#0F172A] m-0 tabular-nums">0 kg Tercatat</p>
+                <p id="homeSortTileSub" class="text-[13px] font-semibold text-[#475569] m-0 mt-0.5">Belum ada data pilah</p>
+              </div>
+            </button>
+
+            <!-- PRIMARY CTA: PANGGIL PENGANGKUT -->
+            <div class="bento-full">
+              <button id="homeCallPickupBtn" type="button" class="btn-pill-primary">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                  <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                  <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                </svg>
+                <span>PANGGIL PENGANGKUT SAMPAH</span>
+              </button>
+            </div>
+
+            <!-- REMINDER CARD (ONE-TIME PER SESSION) -->
+            <section id="homeReminderCard" class="bento-card bento-full reminder-card" aria-label="Pengingat Terakhir Buang Sampah">
+              <h3 class="text-[19px] font-extrabold text-[#0F172A] m-0">Kapan terakhir buang sampah?</h3>
+              <p class="text-[15px] font-medium text-[#475569] m-0 mt-1 mb-3">
+                Pilih salah satu untuk pengingat awal Anda.
+              </p>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" class="pill-choice home-rem-choice text-[14px] px-2" data-choice="Hari Ini">Hari Ini</button>
+                <button type="button" class="pill-choice home-rem-choice text-[14px] px-2" data-choice="3 Hari Lalu">3 Hari Lalu</button>
+                <button type="button" class="pill-choice home-rem-choice text-[14px] px-2" data-choice="> 5 Hari">&gt; 5 Hari</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 3: ANGKUT SAMPAH (8-State Delivery Flow + Rich Map)
+           ========================================================= -->
+      <section id="view-angkut" class="app-view" aria-label="Angkut Sampah">
+        <header class="app-header">
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <h2 class="text-[26px] leading-[1.2] font-extrabold text-white m-0">Angkut Sampah</h2>
+              <p class="text-[14px] leading-[1.4] font-semibold text-[#DCFCE7] mt-1 mb-0">
+                Kami bantu angkut sampah dari rumah Anda.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="header-icon-btn js-sound-toggle" data-no-click-sfx="true" aria-label="Pengaturan suara">
+                <svg class="js-icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <svg class="js-icon-sound-off hidden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+              </button>
+              <div class="w-12 h-12 rounded-2xl bg-[#166534] border border-[#22C55E] flex items-center justify-center" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+                  <rect x="3" y="9" width="18" height="13" rx="3" fill="#DCFCE7" />
+                  <path d="M21 13H27L31 17V22H21V13Z" fill="#FFFFFF" />
+                  <circle cx="9.5" cy="24.5" r="3" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5" />
+                  <circle cx="25.5" cy="24.5" r="3" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div id="angkutScrollArea" class="view-scroll">
+          <div id="angkutStageContainer" class="flex flex-col gap-3.5"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 4: PILAH SAMPAH (Donut + IoT + Manual + 5Q Quiz)
+           ========================================================= -->
+      <section id="view-pilah" class="app-view" aria-label="Pilah Sampah">
+        <header class="app-header">
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <h2 class="text-[26px] leading-[1.2] font-extrabold text-white m-0">Pilah Sampah</h2>
+              <p class="text-[14px] leading-[1.4] font-semibold text-[#DCFCE7] mt-1 mb-0">
+                Pisahkan sampah hari ini untuk lingkungan bersih.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="header-icon-btn js-sound-toggle" data-no-click-sfx="true" aria-label="Pengaturan suara">
+                <svg class="js-icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <svg class="js-icon-sound-off hidden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+              </button>
+              <div class="w-14 h-12 rounded-2xl bg-[#166534] border border-[#22C55E] flex items-center justify-center" aria-hidden="true">
+                <svg viewBox="0 0 56 40" width="42" height="30" fill="none">
+                  <rect x="6" y="10" width="18" height="24" rx="4" fill="#16A34A" stroke="#DCFCE7" stroke-width="1.8" />
+                  <rect x="4" y="6" width="22" height="4" rx="2" fill="#DCFCE7" />
+                  <rect x="32" y="10" width="18" height="24" rx="4" fill="#EAB308" stroke="#FEF9C3" stroke-width="1.8" />
+                  <rect x="30" y="6" width="22" height="4" rx="2" fill="#FEF9C3" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div id="pilahScrollArea" class="view-scroll">
+          <div class="bento-grid">
+            <!-- Feedback Banner -->
+            <div id="pilahFeedback" class="bento-full hidden rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-3.5 text-[15px] font-extrabold text-[#15803D]" role="status"></div>
+
+            <!-- BENTO 1: KOMPOSISI SAMPAH -->
+            <section class="bento-card bento-full" aria-label="Komposisi Sampah Rumah Anda">
+              <h3 class="text-[20px] font-extrabold text-[#0F172A] m-0">Komposisi Sampah Rumah Anda</h3>
+              <p class="text-[15px] font-medium text-[#475569] m-0 mt-1 mb-3">
+                Perbandingan sampah organik dan anorganik yang tercatat.
+              </p>
+              <div id="pilahChartArea"></div>
+              <p class="text-[13px] font-semibold text-[#475569] m-0 mt-3 text-center">
+                Persentase dihitung berdasarkan sampah yang Anda catat.
+              </p>
+            </section>
+
+            <!-- BENTO 2: PEMILAH OTOMATIS IoT & CATAT MANUAL -->
+            <section class="bento-card bento-full" aria-label="Catat atau Pindai Sampah">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-[19px] font-extrabold text-[#0F172A] m-0">Pemilah &amp; Pencatatan</h3>
+                <span id="pilahIotBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F1F5F9] text-[#475569] text-[12px] font-extrabold">
+                  Sensor Siaga
+                </span>
+              </div>
+
+              <!-- Live IoT Sensor Box -->
+              <div id="pilahIotBox" class="rounded-2xl bg-[#F8FAFC] border-2 border-[#CBD5E1] p-3.5 mb-3 transition-colors duration-300">
+                <p id="pilahIotTitle" class="text-[15px] font-extrabold text-[#0F172A] m-0">Simulasi Sensor IoT Siap</p>
+                <p id="pilahIotSub" class="text-[13px] font-semibold text-[#475569] m-0 mt-0.5">
+                  Pindai otomatis atau catat manual di bawah ini.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 mb-3">
+                <button id="pilahScanNowBtn" type="button" class="btn-pill-primary min-h-[48px] text-[15px] px-3">
+                  Pindai Sensor IoT
+                </button>
+                <button id="pilahToggleAutoBtn" type="button" class="btn-pill-secondary min-h-[48px] text-[14px] px-3">
+                  Auto Sensor: Off
+                </button>
+              </div>
+
+              <button id="pilahToggleFormBtn" type="button" class="btn-pill-secondary min-h-[50px]">
+                + Catat Sampah Manual
+              </button>
+
+              <!-- Manual Form -->
+              <form id="pilahManualForm" class="hidden mt-4 pt-4 border-t border-[#CBD5E1] flex flex-col gap-3" novalidate>
+                <div id="pilahFormError" class="hidden rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-3 text-[14px] font-bold text-[#DC2626]" role="alert"></div>
+
+                <div>
+                  <label class="block text-[16px] font-extrabold text-[#0F172A] mb-2">Jenis Sampah</label>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" class="pill-choice pilah-cat-btn" data-pcat="organic">Organik</button>
+                    <button type="button" class="pill-choice pilah-cat-btn" data-pcat="inorganic">Anorganik</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="pilahNameInput" class="block text-[16px] font-extrabold text-[#0F172A] mb-1.5">Nama Sampah</label>
+                  <div id="pilahQuickChips" class="flex flex-wrap gap-1.5 mb-2"></div>
+                  <input id="pilahNameInput" type="text" placeholder="Contoh: Kulit buah / Botol plastik" class="w-full min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[#CBD5E1] bg-[#F8FAFC] text-[16px] font-semibold text-[#0F172A]" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="pilahWeightInput" class="block text-[15px] font-extrabold text-[#0F172A] mb-1">Berat (kg)</label>
+                    <input id="pilahWeightInput" type="number" step="0.1" min="0.1" placeholder="1.0" class="w-full min-h-[48px] px-3.5 py-2 rounded-2xl border-2 border-[#CBD5E1] bg-[#F8FAFC] text-[16px] font-bold text-[#0F172A]" />
+                  </div>
+                  <div>
+                    <label for="pilahDateInput" class="block text-[15px] font-extrabold text-[#0F172A] mb-1">Tanggal</label>
+                    <input id="pilahDateInput" type="date" class="w-full min-h-[48px] px-3 py-2 rounded-2xl border-2 border-[#CBD5E1] bg-[#F8FAFC] text-[14px] font-bold text-[#0F172A]" />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="pilahNoteInput" class="block text-[15px] font-extrabold text-[#0F172A] mb-1">Catatan (Opsional)</label>
+                  <input id="pilahNoteInput" type="text" placeholder="Contoh: Sudah dibersihkan" class="w-full min-h-[48px] px-4 py-2 rounded-2xl border-2 border-[#CBD5E1] bg-[#F8FAFC] text-[15px] font-medium text-[#0F172A]" />
+                </div>
+
+                <button id="pilahSaveBtn" type="submit" class="btn-pill-primary min-h-[52px]">
+                  Simpan Catatan
+                </button>
+              </form>
+            </section>
+
+            <!-- BENTO 3 & 4: PANDUAN ORGANIK & ANORGANIK (2-Column Bento) -->
+            <button id="pilahGuideOrgBtn" type="button" class="bento-tile-btn bg-[#DCFCE7] border-[#16A34A]">
+              <span class="w-11 h-11 rounded-2xl bg-[#16A34A] text-white flex items-center justify-center" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+              </span>
+              <div>
+                <p class="text-[17px] font-extrabold text-[#15803D] m-0">Organik</p>
+                <p class="text-[13px] font-bold text-[#0F172A] m-0 mt-0.5">Tong Hijau • Mudah terurai</p>
+                <span class="inline-block mt-2 text-[13px] font-extrabold text-[#15803D] underline">Lihat Panduan</span>
+              </div>
+            </button>
+
+            <button id="pilahGuideInorgBtn" type="button" class="bento-tile-btn bg-[#FEF9C3] border-[#EAB308]">
+              <span class="w-11 h-11 rounded-2xl bg-[#EAB308] text-[#0F172A] flex items-center justify-center" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 2h4"/><path d="M9 2v3l-2 3v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8l-2-3V2"/></svg>
+              </span>
+              <div>
+                <p class="text-[17px] font-extrabold text-[#854D0E] m-0">Anorganik</p>
+                <p class="text-[13px] font-bold text-[#0F172A] m-0 mt-0.5">Tong Kuning • Daur ulang</p>
+                <span class="inline-block mt-2 text-[13px] font-extrabold text-[#854D0E] underline">Lihat Panduan</span>
+              </div>
+            </button>
+
+            <!-- BENTO 5: KUIS 5 PERTANYAAN -->
+            <section class="bento-card bento-full" aria-label="Kuis Sudah Benar Memilah">
+              <h3 class="text-[20px] font-extrabold text-[#0F172A] m-0 mb-1">Sudah Benar Memilah?</h3>
+              <p class="text-[14px] font-medium text-[#475569] m-0 mb-3">
+                Jawab 5 pertanyaan singkat ini. Benar semua ada kejutan!
+              </p>
+              <div id="pilahQuizArea"></div>
+            </section>
+
+            <!-- BENTO 6: RINGKASAN & KONSISTENSI -->
+            <section class="bento-card bento-full" aria-label="Ringkasan Pemilahan">
+              <h3 class="text-[20px] font-extrabold text-[#0F172A] m-0 mb-3">Ringkasan Pemilahan</h3>
+              <div id="pilahSummaryArea"></div>
+            </section>
+
+            <!-- BENTO 7: TIPS PILAH SAMPAH -->
+            <section class="bento-card bento-full" aria-label="Tips Pilah Sampah di Rumah">
+              <h3 class="text-[20px] font-extrabold text-[#0F172A] m-0 mb-3">Tips Pilah Sampah di Rumah</h3>
+              <div id="pilahTipsArea" class="flex flex-col gap-2"></div>
+            </section>
+
+            <!-- BENTO 8: CATATAN PEMILAHAN TERAKHIR -->
+            <section class="bento-card bento-full" aria-label="Catatan Pemilahan Terakhir">
+              <h3 class="text-[20px] font-extrabold text-[#0F172A] m-0 mb-3">Catatan Pemilahan Terakhir</h3>
+              <div id="pilahHistoryArea"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 5: RIWAYAT & NOTIFIKASI (Opened via Homepage Bell)
+           ========================================================= -->
+      <section id="view-history" class="app-view" aria-label="Riwayat dan Notifikasi">
+        <header class="app-header">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <button id="historyBackBtn" type="button" class="back-pill-btn" aria-label="Kembali ke Beranda">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Kembali</span>
+            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" class="header-icon-btn js-sound-toggle" data-no-click-sfx="true" aria-label="Pengaturan suara">
+                <svg class="js-icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <svg class="js-icon-sound-off hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+              </button>
+              <span class="w-12 h-12 rounded-2xl bg-[#166534] border border-[#22C55E] flex items-center justify-center" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#DCFCE7" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+            </div>
+          </div>
+
+          <h2 class="text-[26px] leading-[1.2] font-extrabold text-white m-0">Riwayat &amp; Notifikasi</h2>
+          <p class="text-[15px] leading-[1.4] font-semibold text-[#DCFCE7] mt-1 mb-0">
+            Semua informasi aktivitas dan pemberitahuan Anda ada di sini.
+          </p>
+        </header>
+
+        <div class="px-5 pt-3 shrink-0">
+          <div class="segmented-tabs" role="tablist">
+            <button id="histTabNotif" type="button" class="seg-tab is-active" role="tab" aria-selected="true">Notifikasi</button>
+            <button id="histTabActivity" type="button" class="seg-tab" role="tab" aria-selected="false">Riwayat</button>
+          </div>
+        </div>
+
+        <div id="historyScrollArea" class="view-scroll">
+          <div id="historyContentArea" class="flex flex-col gap-3"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SHARED BOTTOM NAVIGATION (3 ITEMS ONLY, HIDDEN ON SPLASH)
+           ========================================================= -->
+      <nav id="appBottomNav" class="bottom-nav hidden" aria-label="Navigasi Utama">
+        <button type="button" class="nav-item is-active" data-route="home" aria-current="page">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Beranda</span>
+        </button>
+
+        <button type="button" class="nav-item" data-route="angkut">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+          </svg>
+          <span>Angkut</span>
+        </button>
+
+        <button type="button" class="nav-item" data-route="pilah">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+          <span>Pilah</span>
+        </button>
+      </nav>
+
+      <!-- =========================================================
+           SHARED IN-FRAME DIALOG OVERLAY
+           ========================================================= -->
+      <div id="appDialogOverlay" class="frame-overlay" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle">
+        <div class="frame-dialog">
+          <h3 id="appDialogTitle" class="text-[21px] font-extrabold text-[#0F172A] m-0 mb-2">Informasi</h3>
+          <div id="appDialogBody" class="text-[16px] leading-relaxed text-[#475569] mb-5"></div>
+          <div id="appDialogActions" class="flex flex-col gap-2.5"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==========================================================
+         1. UTILITIES & SANITIZATION
+         ========================================================== */
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatDateTime(iso) {
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '-';
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ', ' +
+               d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function todayDateStr() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function prefersReducedMotion() {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+
+      /* ==========================================================
+         2. EVENT BUS (Controlled Internal Events)
+         ========================================================== */
+      var EventBus = (function () {
+        var listeners = {};
+        return {
+          on: function (eventName, fn) {
+            if (!listeners[eventName]) listeners[eventName] = [];
+            listeners[eventName].push(fn);
+          },
+          emit: function (eventName, payload) {
+            var list = listeners[eventName];
+            if (!list) return;
+            list.forEach(function (fn) {
+              try { fn(payload); } catch (e) { /* isolate handler errors */ }
+            });
+          }
+        };
+      })();
+
+      /* ==========================================================
+         3. STORAGE SERVICE (Centralized + Schema Migration)
+         ========================================================== */
+      var StorageService = (function () {
+        var KEYS = {
+          APP_STATE: 'tanksampah_app_state',
+          SOUND_PREF: 'tanksampah_sound',
+          NOTIFICATIONS: 'tanksampah_notifications',
+          ACTIVITY: 'tanksampah_activity_history',
+          PICKUP: 'tanksampah_pickup_history',
+          SORTING: 'tanksampah_sorting_records'
+        };
+        var SCHEMA_VERSION = 1;
+
+        function read(key, fallback) {
+          try {
+            var raw = localStorage.getItem(key);
+            if (!raw) return fallback;
+            var parsed = JSON.parse(raw);
+            return parsed !== null && typeof parsed === typeof fallback ? parsed : fallback;
+          } catch (e) {
+            return fallback;
+          }
+        }
+
+        function write(key, value) {
+          try {
+            localStorage.setItem(key, JSON.stringify(value));
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function normalizeCategory(cat) {
+          var s = String(cat || '').toLowerCase();
+          if (s === 'organik' || s === 'organic') return 'organic';
+          if (s === 'anorganik' || s === 'inorganic') return 'inorganic';
+          return 'organic';
+        }
+
+        function normalizeNotifType(t) {
+          var s = String(t || '').toLowerCase();
+          if (s === 'kapasitas' || s === 'capacity') return 'capacity';
+          if (s === 'angkut' || s === 'pickup') return 'pickup';
+          if (s === 'pilah' || s === 'sorting') return 'sorting';
+          return 'system';
+        }
+
+        function normalizeActivityType(t) {
+          var s = String(t || '').toLowerCase();
+          if (s === 'angkut' || s === 'pickup') return 'pickup';
+          return 'sorting';
+        }
+
+        function computeTierForCapacity(cap) {
+          if (cap >= 100) return 'full';
+          if (cap > 70) return 'danger';
+          if (cap > 30) return 'warning';
+          return 'safe';
+        }
+
+        function migrateIfNeeded() {
+          var appState = read(KEYS.APP_STATE, null);
+          var rawSoundKey = null;
+          try { rawSoundKey = localStorage.getItem(KEYS.SOUND_PREF); } catch (e) {}
+
+          if (!appState || appState.schemaVersion !== SCHEMA_VERSION) {
+            var rawLegacyCap = null;
+            try { rawLegacyCap = sessionStorage.getItem('tanksampah_capacity'); } catch (e) {}
+            var legacyCap = rawLegacyCap !== null && rawLegacyCap !== '' ? Number(rawLegacyCap) : NaN;
+            var initCap = Number.isFinite(legacyCap) && legacyCap >= 0 && legacyCap <= 100 ? legacyCap : 15;
+            var soundPref = rawSoundKey === null ? true : rawSoundKey !== 'false';
+            var fresh = {
+              schemaVersion: SCHEMA_VERSION,
+              capacity: initCap,
+              lastCapacityAlertStatus: computeTierForCapacity(initCap),
+              soundEnabled: soundPref,
+              activePickup: null
+            };
+            write(KEYS.APP_STATE, fresh);
+            try { localStorage.setItem(KEYS.SOUND_PREF, String(soundPref)); } catch (e) {}
+          } else if (rawSoundKey !== null) {
+            var syncedSound = rawSoundKey !== 'false';
+            if (appState.soundEnabled !== syncedSound) {
+              appState.soundEnabled = syncedSound;
+              write(KEYS.APP_STATE, appState);
+            }
+          }
+
+          var sortings = read(KEYS.SORTING, []);
+          if (Array.isArray(sortings) && sortings.length > 0) {
+            var changed = false;
+            sortings.forEach(function (r) {
+              var norm = normalizeCategory(r.category);
+              if (r.category !== norm) { r.category = norm; changed = true; }
+            });
+            if (changed) write(KEYS.SORTING, sortings);
+          }
+
+          var notifs = read(KEYS.NOTIFICATIONS, []);
+          if (Array.isArray(notifs) && notifs.length > 0) {
+            var nChanged = false;
+            notifs.forEach(function (n) {
+              var normT = normalizeNotifType(n.type);
+              if (n.type !== normT) { n.type = normT; nChanged = true; }
+            });
+            if (nChanged) write(KEYS.NOTIFICATIONS, notifs);
+          }
+
+          var acts = read(KEYS.ACTIVITY, []);
+          if (Array.isArray(acts) && acts.length > 0) {
+            var aChanged = false;
+            acts.forEach(function (a) {
+              var normA = normalizeActivityType(a.type);
+              if (a.type !== normA) { a.type = normA; aChanged = true; }
+            });
+            if (aChanged) write(KEYS.ACTIVITY, acts);
+          }
+        }
+
+        return {
+          KEYS: KEYS,
+          SCHEMA_VERSION: SCHEMA_VERSION,
+          read: read,
+          write: write,
+          computeTierForCapacity: computeTierForCapacity,
+          migrateIfNeeded: migrateIfNeeded
+        };
+      })();
+
+      /* ==========================================================
+         4. SHARED DIALOG HELPER
+         ========================================================== */
+      var Dialog = (function () {
+        var overlay = document.getElementById('appDialogOverlay');
+        var titleEl = document.getElementById('appDialogTitle');
+        var bodyEl = document.getElementById('appDialogBody');
+        var actionsEl = document.getElementById('appDialogActions');
+
+        function close() {
+          overlay.classList.remove('is-open');
+        }
+
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) close();
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && overlay.classList.contains('is-open')) {
+            close();
+          }
+        });
+
+        return {
+          open: function (title, htmlBody, buttons) {
+            titleEl.textContent = title;
+            bodyEl.innerHTML = htmlBody;
+            actionsEl.innerHTML = '';
+            (buttons || [{ label: 'Tutup', className: 'btn-pill-primary' }]).forEach(function (cfg) {
+              var btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = cfg.className || 'btn-pill-primary';
+              btn.textContent = cfg.label;
+              btn.addEventListener('click', function () {
+                close();
+                if (cfg.onClick) cfg.onClick();
+              });
+              actionsEl.appendChild(btn);
+            });
+            overlay.classList.add('is-open');
+          },
+          close: close
+        };
+      })();
+
+      /* ==========================================================
+         5. STORE (Single Source of Truth)
+         ========================================================== */
+      StorageService.migrateIfNeeded();
+      var persistedApp = StorageService.read(StorageService.KEYS.APP_STATE, {
+        schemaVersion: StorageService.SCHEMA_VERSION,
+        capacity: 15,
+        lastCapacityAlertStatus: 'safe',
+        soundEnabled: true,
+        activePickup: null
+      });
+
+      var initialCapVal = Math.max(0, Math.min(100, Number(persistedApp.capacity != null ? persistedApp.capacity : 15)));
+
+      var Store = {
+        currentPage: 'splash',
+        capacity: {
+          value: initialCapVal,
+          status: initialCapVal > 70 ? 'danger' : (initialCapVal > 30 ? 'warning' : 'safe'),
+          updatedAt: new Date().toISOString(),
+          lastAlertStatus: persistedApp.lastCapacityAlertStatus || StorageService.computeTierForCapacity(initialCapVal)
+        },
+        pickup: {
+          activeOrder: persistedApp.activePickup || null,
+          history: StorageService.read(StorageService.KEYS.PICKUP, []),
+          chatLog: []
+        },
+        sorting: {
+          records: StorageService.read(StorageService.KEYS.SORTING, []),
+          autoSensorEnabled: false
+        },
+        notifications: StorageService.read(StorageService.KEYS.NOTIFICATIONS, []),
+        activityHistory: StorageService.read(StorageService.KEYS.ACTIVITY, []),
+        settings: {
+          soundEnabled: persistedApp.soundEnabled !== false,
+          userHasInteracted: false,
+          audioUnlocked: false,
+          reminderDone: (function () {
+            try { return sessionStorage.getItem('tanksampah_reminder_done') === 'true'; } catch (e) { return false; }
+          })()
+        },
+        persistAppState: function () {
+          StorageService.write(StorageService.KEYS.APP_STATE, {
+            schemaVersion: StorageService.SCHEMA_VERSION,
+            capacity: Store.capacity.value,
+            lastCapacityAlertStatus: Store.capacity.lastAlertStatus,
+            soundEnabled: Store.settings.soundEnabled,
+            activePickup: Store.pickup.activeOrder
+          });
+          try {
+            localStorage.setItem(StorageService.KEYS.SOUND_PREF, String(Store.settings.soundEnabled));
+          } catch (e) {}
+        }
+      };
+
+      /* ==========================================================
+         6. SOUND SERVICE (Original Synthesized Web Audio API)
+            - Strict autoplay compliance (no audio before 1st gesture)
+            - Non-overlapping priority & cooldown voice guard
+            - Persistent mute/unmute across all 5 slides
+            - Respects prefers-reduced-motion
+         ========================================================== */
+      var SoundService = (function () {
+        var ctx = null;
+        var activeUntilMs = 0;
+        var activePriority = 0;
+        var lastClickMs = 0;
+        var lastSoundPlayed = '';
+        var statusPillTimer = null;
+
+        var unlockBar = document.getElementById('homeAudioUnlock');
+        var statusPill = document.getElementById('soundStatusPill');
+
+        var PATCHES = {
+          // 1. Splash leaf soft breeze whoosh (low volume, brief)
+          whoosh: {
+            priority: 1,
+            reducedSkip: true,
+            durMs: 240,
+            play: function (c, t) {
+              glide(c, t, 'sine', 310, 175, 0.22, 0.028);
+            }
+          },
+          // 2. Soft tactile button click
+          click: {
+            priority: 1,
+            reducedSkip: true,
+            durMs: 50,
+            play: function (c, t) {
+              glide(c, t, 'sine', 580, 390, 0.036, 0.025);
+            }
+          },
+          // 3. Capacity thresholds (30%->31%, 70%->71%, 99%->100%)
+          capacity_warn: {
+            priority: 3,
+            durMs: 420,
+            play: function (c, t) {
+              note(c, t, 'sine', 523.25, 0, 0.17, 0.055);      // C5
+              note(c, t, 'sine', 659.25, 0.18, 0.22, 0.055);   // E5
+            }
+          },
+          capacity_danger: {
+            priority: 4,
+            durMs: 620,
+            play: function (c, t) {
+              note(c, t, 'triangle', 587.33, 0, 0.18, 0.068);    // D5
+              note(c, t, 'triangle', 783.99, 0.21, 0.22, 0.072); // G5
+            }
+          },
+          capacity_full: {
+            priority: 4,
+            durMs: 760,
+            play: function (c, t) {
+              note(c, t, 'triangle', 440.00, 0, 0.18, 0.07);     // A4
+              note(c, t, 'triangle', 554.37, 0.2, 0.18, 0.072);  // C#5
+              note(c, t, 'triangle', 659.25, 0.4, 0.28, 0.075);  // E5
+            }
+          },
+          // 4. Pickup flow sounds
+          pickup_created: {
+            priority: 3,
+            durMs: 360,
+            play: function (c, t) {
+              note(c, t, 'sine', 523.25, 0, 0.14, 0.052);      // C5
+              note(c, t, 'sine', 783.99, 0.15, 0.2, 0.056);    // G5
+            }
+          },
+          pickup_search: {
+            priority: 2,
+            reducedSkip: true,
+            durMs: 220,
+            play: function (c, t) {
+              note(c, t, 'sine', 440.00, 0, 0.18, 0.038);      // Soft radar pulse A4
+            }
+          },
+          pickup_found: {
+            priority: 3,
+            durMs: 480,
+            play: function (c, t) {
+              note(c, t, 'sine', 523.25, 0, 0.12, 0.052);      // C5
+              note(c, t, 'sine', 659.25, 0.13, 0.12, 0.055);   // E5
+              note(c, t, 'sine', 783.99, 0.26, 0.2, 0.058);    // G5
+            }
+          },
+          pickup_arrived: {
+            priority: 3,
+            durMs: 500,
+            play: function (c, t) {
+              note(c, t, 'sine', 659.25, 0, 0.18, 0.058);      // Friendly doorbell E5 -> C5
+              note(c, t, 'sine', 523.25, 0.2, 0.26, 0.055);
+            }
+          },
+          pickup_completed: {
+            priority: 4,
+            durMs: 680,
+            play: function (c, t) {
+              note(c, t, 'sine', 523.25, 0, 0.11, 0.055);      // C5
+              note(c, t, 'sine', 659.25, 0.11, 0.11, 0.055);   // E5
+              note(c, t, 'sine', 783.99, 0.22, 0.12, 0.058);   // G5
+              note(c, t, 'sine', 1046.50, 0.35, 0.28, 0.06);   // C6
+            }
+          },
+          // 5. Pilah sorting & quiz sounds
+          sorting_saved: {
+            priority: 3,
+            durMs: 320,
+            play: function (c, t) {
+              note(c, t, 'sine', 587.33, 0, 0.11, 0.05);       // D5 -> A5
+              note(c, t, 'sine', 880.00, 0.12, 0.18, 0.052);
+            }
+          },
+          quiz_correct: {
+            priority: 3,
+            durMs: 320,
+            play: function (c, t) {
+              note(c, t, 'sine', 659.25, 0, 0.11, 0.052);      // E5 -> A5
+              note(c, t, 'sine', 880.00, 0.12, 0.18, 0.055);
+            }
+          },
+          quiz_wrong: {
+            priority: 3,
+            durMs: 320,
+            play: function (c, t) {
+              // Neutral, non-judgmental warm low wooden double-note
+              note(c, t, 'sine', 329.63, 0, 0.12, 0.045);      // E4 -> D4
+              note(c, t, 'sine', 293.66, 0.14, 0.16, 0.042);
+            }
+          },
+          // 6. Subtle notification droplet
+          notif: {
+            priority: 2,
+            durMs: 140,
+            play: function (c, t) {
+              note(c, t, 'sine', 880.00, 0, 0.11, 0.036);
+            }
+          }
+        };
+
+        function note(c, baseTime, type, freq, offset, dur, peak) {
+          try {
+            var start = baseTime + offset;
+            var osc = c.createOscillator();
+            var gain = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.0008, start);
+            gain.gain.linearRampToValueAtTime(peak, start + 0.016);
+            gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(start);
+            osc.stop(start + dur + 0.02);
+          } catch (e) { /* safely ignore unsupported Web Audio edge cases */ }
+        }
+
+        function glide(c, baseTime, type, startFreq, endFreq, dur, peak) {
+          try {
+            var osc = c.createOscillator();
+            var gain = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(startFreq, baseTime);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), baseTime + dur);
+            gain.gain.setValueAtTime(0.0008, baseTime);
+            gain.gain.linearRampToValueAtTime(peak, baseTime + Math.min(0.02, dur * 0.25));
+            gain.gain.exponentialRampToValueAtTime(0.0008, baseTime + dur);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(baseTime);
+            osc.stop(baseTime + dur + 0.015);
+          } catch (e) {}
+        }
+
+        function unlockOnUserGesture() {
+          Store.settings.userHasInteracted = true;
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          try {
+            if (!ctx) ctx = new Ctx();
+            if (ctx.state === 'suspended') {
+              ctx.resume().then(function () {
+                Store.settings.audioUnlocked = true;
+                if (unlockBar) unlockBar.classList.add('hidden');
+              }).catch(function () {});
+            } else if (ctx.state === 'running') {
+              Store.settings.audioUnlocked = true;
+              if (unlockBar) unlockBar.classList.add('hidden');
+            }
+          } catch (e) {
+            return null;
+          }
+          return ctx;
+        }
+
+        function showSoundPill(text) {
+          if (!statusPill) return;
+          statusPill.textContent = text;
+          statusPill.classList.add('is-visible');
+          if (statusPillTimer) clearTimeout(statusPillTimer);
+          statusPillTimer = setTimeout(function () {
+            statusPill.classList.remove('is-visible');
+          }, 1600);
+        }
+
+        function syncToggleButtons() {
+          var enabled = Store.settings.soundEnabled;
+          document.querySelectorAll('.js-sound-toggle').forEach(function (btn) {
+            btn.classList.toggle('is-muted', !enabled);
+            btn.setAttribute('aria-pressed', String(enabled));
+            btn.setAttribute('aria-label', enabled ? 'Suara aktif (ketuk untuk bisukan)' : 'Suara dibisukan (ketuk untuk aktifkan)');
+            btn.setAttribute('title', enabled ? 'Suara Aktif' : 'Suara Dibisukan');
+            var onIc = btn.querySelector('.js-icon-sound-on');
+            var offIc = btn.querySelector('.js-icon-sound-off');
+            if (onIc) onIc.classList.toggle('hidden', !enabled);
+            if (offIc) offIc.classList.toggle('hidden', enabled);
+          });
+          if (!enabled && unlockBar) {
+            unlockBar.classList.add('hidden');
+          }
+        }
+
+        function play(name) {
+          var patch = PATCHES[name];
+          if (!patch || !Store.settings.soundEnabled) return false;
+          if (patch.reducedSkip && prefersReducedMotion()) return false;
+
+          // Never violate browser autoplay policy before first user gesture
+          if (!Store.settings.userHasInteracted) {
+            if (patch.priority >= 3 && unlockBar) {
+              unlockBar.classList.remove('hidden');
+            }
+            return false;
+          }
+
+          var nowMs = Date.now();
+          if (name === 'click') {
+            if (nowMs - lastClickMs < 85) return false;
+            lastClickMs = nowMs;
+          }
+
+          // Prevent overlapping sounds: block lower/equal priority while a higher/equal chime is active
+          if (nowMs < activeUntilMs && patch.priority <= activePriority) {
+            return false;
+          }
+
+          var c = unlockOnUserGesture();
+          if (!c || c.state !== 'running') {
+            if (patch.priority >= 3 && unlockBar) unlockBar.classList.remove('hidden');
+            return false;
+          }
+
+          activeUntilMs = nowMs + patch.durMs;
+          activePriority = patch.priority;
+          lastSoundPlayed = name;
+          patch.play(c, c.currentTime);
+          return true;
+        }
+
+        function setMuted(muted) {
+          Store.settings.soundEnabled = !muted;
+          Store.persistAppState();
+          syncToggleButtons();
+          if (Store.settings.soundEnabled) {
+            unlockOnUserGesture();
+            play('click');
+            showSoundPill('Suara Diaktifkan');
+          } else {
+            showSoundPill('Suara Dibisukan');
+          }
+        }
+
+        function toggleMute() {
+          Store.settings.userHasInteracted = true;
+          setMuted(Store.settings.soundEnabled);
+        }
+
+        function init() {
+          syncToggleButtons();
+
+          // Bind all slide header mute/unmute buttons once
+          document.querySelectorAll('.js-sound-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              toggleMute();
+            });
+          });
+
+          if (document.getElementById('homeUnlockAudioBtn')) {
+            document.getElementById('homeUnlockAudioBtn').addEventListener('click', function () {
+              unlockOnUserGesture();
+              play('pickup_created');
+              showSoundPill('Suara Siap');
+            });
+          }
+
+          // First user interaction anywhere unlocks AudioContext safely
+          function handleFirstGesture() {
+            if (!Store.settings.userHasInteracted) {
+              unlockOnUserGesture();
+              // If user tapped during Splash leaf fall, play gentle whoosh
+              if (Store.currentPage === 'splash') {
+                play('whoosh');
+              }
+            }
+          }
+          document.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+          document.addEventListener('keydown', handleFirstGesture, { passive: true });
+
+          // Single delegated soft button click sound (no duplicate listeners!)
+          document.addEventListener('click', function (e) {
+            var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+            if (!btn || btn.disabled || btn.hasAttribute('data-no-click-sfx')) return;
+            // Defer 10ms so if the button triggers a higher-priority chime synchronously, the chime wins and click is suppressed!
+            setTimeout(function () {
+              play('click');
+            }, 12);
+          });
+        }
+
+        return {
+          init: init,
+          play: play,
+          toggleMute: toggleMute,
+          setMuted: setMuted,
+          isEnabled: function () { return Store.settings.soundEnabled; },
+          getLastSound: function () { return lastSoundPlayed; },
+          syncToggleButtons: syncToggleButtons
+        };
+      })();
+
+      /* ==========================================================
+         7. NOTIFICATION SERVICE & ACTIVITY SERVICE
+         ========================================================== */
+      var NotificationService = (function () {
+        var badgeEl = document.getElementById('homeBellBadge');
+
+        function persist() {
+          StorageService.write(StorageService.KEYS.NOTIFICATIONS, Store.notifications);
+        }
+
+        function updateBadge() {
+          var unread = Store.notifications.filter(function (n) { return !n.isRead; }).length;
+          if (unread > 0) {
+            badgeEl.textContent = unread > 9 ? '9+' : String(unread);
+            badgeEl.classList.remove('hidden');
+          } else {
+            badgeEl.classList.add('hidden');
+          }
+        }
+
+        function add(payload) {
+          if (payload.relatedId && Store.notifications.some(function (n) {
+            return n.relatedId === payload.relatedId && n.type === payload.type && n.title === payload.title;
+          })) {
+            return null;
+          }
+          var item = {
+            id: 'NTF-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            type: payload.type || 'system', // capacity | pickup | sorting | system
+            severity: payload.severity || 'safe',
+            title: payload.title || 'Pemberitahuan',
+            message: payload.message || '',
+            createdAt: new Date().toISOString(),
+            isRead: false,
+            relatedId: payload.relatedId || ''
+          };
+          Store.notifications.unshift(item);
+          persist();
+          updateBadge();
+          if (!payload.silentSfx) {
+            SoundService.play('notif');
+          }
+          EventBus.emit('notification:created', item);
+          return item;
+        }
+
+        function markAsRead(id) {
+          var found = false;
+          Store.notifications.forEach(function (n) {
+            if (n.id === id && !n.isRead) { n.isRead = true; found = true; }
+          });
+          if (found) {
+            persist();
+            updateBadge();
+            EventBus.emit('notification:read', { id: id });
+          }
+        }
+
+        function markAllAsRead() {
+          Store.notifications.forEach(function (n) { n.isRead = true; });
+          persist();
+          updateBadge();
+          EventBus.emit('notification:read', { all: true });
+        }
+
+        function deleteAll() {
+          Store.notifications = [];
+          persist();
+          updateBadge();
+          EventBus.emit('notification:read', { cleared: true });
+        }
+
+        return {
+          add: add,
+          markAsRead: markAsRead,
+          markAllAsRead: markAllAsRead,
+          deleteAll: deleteAll,
+          updateBadge: updateBadge,
+          getAll: function () { return Store.notifications.slice(); }
+        };
+      })();
+
+      var ActivityService = (function () {
+        function persist() {
+          StorageService.write(StorageService.KEYS.ACTIVITY, Store.activityHistory);
+        }
+
+        function add(entry) {
+          if (entry.relatedId && Store.activityHistory.some(function (a) {
+            return a.relatedId === entry.relatedId && a.type === entry.type && a.status === entry.status;
+          })) {
+            return null;
+          }
+          var item = {
+            id: 'ACT-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            type: entry.type || 'pickup', // pickup | sorting
+            title: entry.title || 'Aktivitas',
+            description: entry.description || '',
+            createdAt: entry.createdAt || new Date().toISOString(),
+            status: entry.status || 'Selesai',
+            details: entry.details || {},
+            relatedId: entry.relatedId || ''
+          };
+          Store.activityHistory.unshift(item);
+          persist();
+          return item;
+        }
+
+        function removeByRelatedId(relatedId) {
+          if (!relatedId) return;
+          Store.activityHistory = Store.activityHistory.filter(function (a) {
+            return a.relatedId !== relatedId;
+          });
+          persist();
+        }
+
+        function calculateSummary() {
+          var completedPickups = 0;
+          var totalSortedWeight = 0;
+          Store.activityHistory.forEach(function (item) {
+            if (item.type === 'pickup' && item.status === 'Selesai') {
+              completedPickups += 1;
+            } else if (item.type === 'sorting' && item.details && Number(item.details.weight)) {
+              totalSortedWeight += Number(item.details.weight);
+            }
+          });
+          return {
+            completedPickups: completedPickups,
+            totalSortedWeight: Number(totalSortedWeight.toFixed(2)),
+            totalActivities: Store.activityHistory.length
+          };
+        }
+
+        return {
+          add: add,
+          removeByRelatedId: removeByRelatedId,
+          getAll: function () { return Store.activityHistory.slice(); },
+          calculateSummary: calculateSummary
+        };
+      })();
+
+      /* ==========================================================
+         8. CAPACITY SERVICE (Homepage IoT Simulation)
+            - Threshold chimes one-shot at >30%, >70%, and 100%
+            - Never repeats within the same tier
+         ========================================================== */
+      var CapacityService = (function () {
+        var intervalId = null;
+
+        var valEl = document.getElementById('homeCapValue');
+        var pillEl = document.getElementById('homeStatusPill');
+        var iconEl = document.getElementById('homeStatusIcon');
+        var labelEl = document.getElementById('homeStatusLabel');
+        var msgEl = document.getElementById('homeStatusMsg');
+        var binFill = document.getElementById('binSvgFill');
+        var binOutline = document.getElementById('binBodyOutline');
+        var binLid = document.getElementById('binLidBar');
+        var binDot = document.getElementById('binSensorDot');
+        var ctaBtn = document.getElementById('homeCallPickupBtn');
+        var toastEl = document.getElementById('homeToast');
+        var toastIcon = document.getElementById('homeToastIcon');
+        var toastTitle = document.getElementById('homeToastTitle');
+        var toastMsg = document.getElementById('homeToastMsg');
+
+        var TIER_RANK = { safe: 0, warning: 1, danger: 2, full: 3 };
+
+        function getMeta(val) {
+          if (val <= 30) {
+            return {
+              key: 'safe',
+              tier: 'safe',
+              color: '#16A34A',
+              pillBg: '#DCFCE7',
+              pillText: '#15803D',
+              ctaBg: '#15803D',
+              label: 'AMAN',
+              message: 'Tong masih memiliki banyak ruang.',
+              icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+            };
+          }
+          if (val <= 70) {
+            return {
+              key: 'warning',
+              tier: 'warning',
+              color: '#EA5808',
+              pillBg: '#FFEDD5',
+              pillText: '#EA5808',
+              ctaBg: '#EA5808',
+              label: 'MULAI PENUH',
+              message: 'Yuk, persiapkan pengangkutan sampah.',
+              icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
+            };
+          }
+          return {
+            key: 'danger',
+            tier: val >= 100 ? 'full' : 'danger',
+            color: '#DC2626',
+            pillBg: '#FEE2E2',
+            pillText: '#DC2626',
+            ctaBg: '#DC2626',
+            label: 'PENUH!',
+            message: val >= 100 ? 'Tong penuh 100%. Mohon panggil petugas.' : 'Segera panggil petugas pengangkut.',
+            icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+          };
+        }
+
+        function render(animateBump) {
+          var v = Math.max(0, Math.min(100, Store.capacity.value));
+          var meta = getMeta(v);
+          Store.capacity.status = meta.key;
+
+          valEl.textContent = v + '%';
+          if (animateBump && !prefersReducedMotion()) {
+            valEl.classList.remove('cap-pop');
+            void valEl.offsetWidth;
+            valEl.classList.add('cap-pop');
+          }
+
+          pillEl.style.backgroundColor = meta.pillBg;
+          pillEl.style.color = meta.pillText;
+          iconEl.innerHTML = meta.icon;
+          labelEl.textContent = meta.label;
+          msgEl.textContent = meta.message;
+
+          var h = (v / 100) * 102;
+          binFill.setAttribute('y', (151 - h).toFixed(1));
+          binFill.setAttribute('height', h.toFixed(1));
+          binFill.setAttribute('fill', meta.color);
+          binOutline.setAttribute('stroke', meta.color);
+          binLid.setAttribute('fill', meta.color);
+          binDot.setAttribute('fill', meta.color);
+          ctaBtn.style.backgroundColor = meta.ctaBg;
+        }
+
+        function checkThresholdCrossing(suppressAlerts) {
+          var meta = getMeta(Store.capacity.value);
+          var prevTier = Store.capacity.lastAlertStatus || 'safe';
+          var newRank = TIER_RANK[meta.tier] || 0;
+          var prevRank = TIER_RANK[prevTier] || 0;
+
+          if (!suppressAlerts && newRank > prevRank && meta.tier !== 'safe') {
+            var title = meta.tier === 'warning'
+              ? 'Tong Mulai Penuh'
+              : (meta.tier === 'full' ? 'Tong Sampah Penuh 100%' : 'Peringatan! Tong Hampir Penuh');
+            var msg = meta.tier === 'warning'
+              ? 'Tempat sampah mulai penuh (' + Store.capacity.value + '%). Persiapkan pengangkutan.'
+              : (meta.tier === 'full'
+                  ? 'Tempat sampah mencapai 100%. Mohon segera lakukan pengangkutan.'
+                  : 'Tempat sampah hampir penuh (' + Store.capacity.value + '%). Segera panggil petugas.');
+
+            var sfxName = meta.tier === 'warning'
+              ? 'capacity_warn'
+              : (meta.tier === 'full' ? 'capacity_full' : 'capacity_danger');
+
+            SoundService.play(sfxName);
+            NotificationService.add({
+              type: 'capacity',
+              severity: meta.key,
+              title: title,
+              message: msg,
+              silentSfx: true,
+              relatedId: 'CAP-' + meta.tier + '-' + new Date().toISOString().slice(0, 15)
+            });
+
+            toastEl.style.backgroundColor = meta.pillBg;
+            toastEl.style.borderColor = meta.color;
+            toastIcon.style.color = meta.color;
+            toastIcon.innerHTML = meta.icon;
+            toastTitle.textContent = title;
+            toastMsg.textContent = msg;
+            toastEl.classList.remove('hidden');
+
+            EventBus.emit('capacity:threshold-crossed', { status: meta.key, tier: meta.tier, value: Store.capacity.value });
+          }
+
+          Store.capacity.lastAlertStatus = meta.tier;
+        }
+
+        function setValue(newVal, suppressAlerts) {
+          var clamped = Math.max(0, Math.min(100, Math.round(newVal)));
+          var changed = clamped !== Store.capacity.value;
+          Store.capacity.value = clamped;
+          Store.capacity.updatedAt = new Date().toISOString();
+          render(changed);
+          checkThresholdCrossing(Boolean(suppressAlerts));
+          Store.persistAppState();
+          EventBus.emit('capacity:updated', { value: Store.capacity.value, status: Store.capacity.status });
+        }
+
+        function stop() {
+          if (intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
+          }
+        }
+
+        function start() {
+          stop();
+          if (Store.capacity.value >= 100) return;
+          intervalId = setInterval(function () {
+            if (document.hidden) return;
+            if (Store.capacity.value < 100) {
+              setValue(Store.capacity.value + 1, false);
+            } else {
+              stop();
+            }
+          }, 2500);
+        }
+
+        function resetToZero() {
+          stop();
+          toastEl.classList.add('hidden');
+          Store.capacity.lastAlertStatus = 'safe';
+          setValue(0, true);
+          start();
+        }
+
+        function init() {
+          document.getElementById('homeToastClose').addEventListener('click', function () {
+            toastEl.classList.add('hidden');
+          });
+
+          var remCard = document.getElementById('homeReminderCard');
+          if (Store.settings.reminderDone && remCard) {
+            remCard.style.display = 'none';
+          }
+          document.querySelectorAll('.home-rem-choice').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              btn.classList.add('is-selected');
+              Store.settings.reminderDone = true;
+              try { sessionStorage.setItem('tanksampah_reminder_done', 'true'); } catch (e) {}
+              setTimeout(function () {
+                remCard.classList.add('is-dismissing');
+                setTimeout(function () { remCard.style.display = 'none'; }, 350);
+              }, 180);
+            });
+          });
+
+          render(false);
+
+          document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && Store.currentPage !== 'splash' && Store.capacity.value < 100 && !intervalId) {
+              start();
+            }
+          });
+        }
+
+        return {
+          init: init,
+          render: render,
+          setValue: setValue,
+          resetToZero: resetToZero,
+          start: start,
+          stop: stop,
+          isRunning: function () { return intervalId !== null; }
+        };
+      })();
+
+      /* ==========================================================
+         9. PICKUP SERVICE (Slide 3 — Angkut Sampah)
+         ========================================================== */
+      var PickupService = (function () {
+        var DUMMY_DRIVER = {
+          id: 'PET-001',
+          name: 'Budi Santoso',
+          vehicle: 'Motor Pengangkut',
+          plate: 'BG 1234 XX',
+          rating: '4.9'
+        };
+
+        var ROUTE_POINTS = [
+          { left: '14%', top: '80%', status: 'Budi berangkat dari Pos Petugas', eta: '± 5 menit (Simulasi)' },
+          { left: '26%', top: '76%', status: 'Melewati Jl. Melati', eta: '± 4 menit (Simulasi)' },
+          { left: '42%', top: '68%', status: 'Menuju simpang Taman Warga', eta: '± 3 menit (Simulasi)' },
+          { left: '54%', top: '54%', status: 'Melewati Taman Warga', eta: '± 2 menit (Simulasi)' },
+          { left: '64%', top: '42%', status: 'Memasuki Jl. Kenanga', eta: '± 1 menit (Simulasi)' },
+          { left: '74%', top: '34%', status: 'Budi hampir tiba di depan gang', eta: '< 1 menit (Simulasi)' },
+          { left: '82%', top: '26%', status: 'Budi tiba di lokasi rumah', eta: 'Sudah sampai (Simulasi)' }
+        ];
+
+        var QUICK_CHAT_REPLIES = {
+          'Siap, Pak.': 'Baik Bapak/Ibu, mohon tunggu sebentar ya.',
+          'Terima kasih.': 'Sama-sama Bapak/Ibu, senang membantu menjaga kebersihan!',
+          'Berapa lama lagi?': 'Sekitar beberapa menit lagi sampai di depan pagar rumah Bapak/Ibu.'
+        };
+
+        var container = document.getElementById('angkutStageContainer');
+        var scrollArea = document.getElementById('angkutScrollArea');
+        var homeTileTitle = document.getElementById('homePickupTileTitle');
+        var homeTileSub = document.getElementById('homePickupTileSub');
+
+        var draft = createEmptyDraft();
+        var formError = '';
+        var searchTimer = null;
+        var travelTimer = null;
+        var travelEndTimer = null;
+        var travelIdx = 0;
+
+        function createEmptyDraft() {
+          return {
+            orderId: '',
+            address: 'Rumah Saya',
+            wasteType: '',
+            binCondition: '',
+            note: '',
+            pickupStatus: 'idle',
+            createdAt: '',
+            completedAt: '',
+            driver: Object.assign({}, DUMMY_DRIVER),
+            estimatedArrival: '± 5 menit (Simulasi)'
+          };
+        }
+
+        function currentOrder() {
+          return Store.pickup.activeOrder || draft;
+        }
+
+        function clearTimers() {
+          if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+          if (travelTimer) { clearInterval(travelTimer); travelTimer = null; }
+          if (travelEndTimer) { clearTimeout(travelEndTimer); travelEndTimer = null; }
+        }
+
+        function savePickupHistory(order) {
+          Store.pickup.history.unshift(Object.assign({}, order));
+          StorageService.write(StorageService.KEYS.PICKUP, Store.pickup.history);
+        }
+
+        function updateHomeBentoTile() {
+          var ord = Store.pickup.activeOrder;
+          if (!ord || ord.pickupStatus === 'idle' || ord.pickupStatus === 'completed' || ord.pickupStatus === 'cancelled') {
+            homeTileTitle.textContent = 'Siap Dipanggil';
+            homeTileSub.textContent = 'Pesan petugas ke rumah';
+            return;
+          }
+          var mapLabel = {
+            confirmation: ['Konfirmasi', 'Periksa pesanan Anda'],
+            searching: ['Mencari Petugas', 'Simulasi pencarian'],
+            assigned: ['Petugas Siap', 'Budi Santoso'],
+            on_the_way: ['Petugas OTW', 'Menuju lokasi Anda'],
+            arrived: ['Petugas Tiba!', 'Konfirmasi serah terima']
+          };
+          var pair = mapLabel[ord.pickupStatus] || ['Siap Dipanggil', 'Pesan petugas ke rumah'];
+          homeTileTitle.textContent = pair[0];
+          homeTileSub.textContent = pair[1];
+        }
+
+        function openInteractiveChat(driver) {
+          if (!Store.pickup.chatLog || Store.pickup.chatLog.length === 0) {
+            Store.pickup.chatLog = [
+              { from: 'driver', text: 'Halo Bapak/Ibu, saya ' + driver.name + '. Siap mengangkut sampah ke lokasi rumah.' }
+            ];
+          }
+
+          function buildChatHtml() {
+            var msgs = Store.pickup.chatLog.map(function (m) {
+              var cls = m.from === 'user' ? 'chat-bubble-user' : 'chat-bubble-driver';
+              return '<div class="' + cls + '">' + escapeHtml(m.text) + '</div>';
+            }).join('');
+
+            var replies = Object.keys(QUICK_CHAT_REPLIES).map(function (q) {
+              return '<button type="button" class="filter-chip js-chat-quick" data-q="' + escapeHtml(q) + '">' + escapeHtml(q) + '</button>';
+            }).join('');
+
+            return '<div id="simChatList" class="flex flex-col gap-2 max-h-[210px] overflow-y-auto p-3 rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] mb-3">' + msgs + '</div>' +
+              '<p class="text-[12px] font-bold text-[#64748B] m-0 mb-2">Balas Cepat (Simulasi Lokal):</p>' +
+              '<div class="flex flex-wrap gap-1.5">' + replies + '</div>';
+          }
+
+          function bindQuickReplies() {
+            var bodyEl = document.getElementById('appDialogBody');
+            var chatList = document.getElementById('simChatList');
+            if (chatList) chatList.scrollTop = chatList.scrollHeight;
+            bodyEl.querySelectorAll('.js-chat-quick').forEach(function (chip) {
+              chip.addEventListener('click', function () {
+                var q = chip.getAttribute('data-q');
+                Store.pickup.chatLog.push({ from: 'user', text: q });
+                Store.pickup.chatLog.push({ from: 'driver', text: QUICK_CHAT_REPLIES[q] || 'Baik Bapak/Ibu!' });
+                SoundService.play('notif');
+                bodyEl.innerHTML = buildChatHtml();
+                bindQuickReplies();
+              });
+            });
+          }
+
+          Dialog.open('Chat ' + driver.name + ' (Simulasi)', buildChatHtml(), [{ label: 'Tutup Chat', className: 'btn-pill-primary' }]);
+          bindQuickReplies();
+        }
+
+        function setStatus(newStatus) {
+          clearTimers();
+          var ord = currentOrder();
+          ord.pickupStatus = newStatus;
+
+          if (newStatus !== 'idle' && newStatus !== 'confirmation') {
+            Store.pickup.activeOrder = ord;
+          }
+          Store.persistAppState();
+          updateHomeBentoTile();
+
+          if (scrollArea) scrollArea.scrollTop = 0;
+          render();
+
+          if (newStatus === 'searching') {
+            setTimeout(function () { SoundService.play('pickup_search'); }, 450);
+            searchTimer = setTimeout(function () {
+              if (currentOrder().pickupStatus === 'searching') {
+                SoundService.play('pickup_found');
+                NotificationService.add({
+                  type: 'pickup',
+                  title: 'Petugas Ditemukan!',
+                  message: DUMMY_DRIVER.name + ' (' + DUMMY_DRIVER.plate + ') siap mengangkut sampah Anda.',
+                  silentSfx: true,
+                  relatedId: ord.orderId + '-assigned'
+                });
+                setStatus('assigned');
+              }
+            }, 3000);
+          } else if (newStatus === 'on_the_way') {
+            travelIdx = 0;
+            updateMarker();
+            travelTimer = setInterval(function () {
+              if (currentOrder().pickupStatus !== 'on_the_way') {
+                clearTimers();
+                return;
+              }
+              travelIdx += 1;
+              if (travelIdx >= ROUTE_POINTS.length - 1) {
+                travelIdx = ROUTE_POINTS.length - 1;
+                updateMarker();
+                clearTimers();
+                travelEndTimer = setTimeout(function () {
+                  if (currentOrder().pickupStatus === 'on_the_way') {
+                    SoundService.play('pickup_arrived');
+                    NotificationService.add({
+                      type: 'pickup',
+                      title: 'Petugas Telah Tiba!',
+                      message: DUMMY_DRIVER.name + ' sudah berada di depan lokasi rumah Anda.',
+                      silentSfx: true,
+                      relatedId: ord.orderId + '-arrived'
+                    });
+                    setStatus('arrived');
+                  }
+                }, 1500);
+              } else {
+                updateMarker();
+              }
+            }, 1800);
+          }
+        }
+
+        function updateMarker() {
+          var marker = document.getElementById('angDriverMarker');
+          var stEl = document.getElementById('angTrackStatus');
+          var etaEl = document.getElementById('angTrackEta');
+          var pt = ROUTE_POINTS[travelIdx] || ROUTE_POINTS[0];
+          if (marker) {
+            marker.style.left = pt.left;
+            marker.style.top = pt.top;
+          }
+          if (stEl) stEl.textContent = pt.status;
+          if (etaEl) etaEl.textContent = pt.eta;
+        }
+
+        function confirmOrderCreation() {
+          var ord = currentOrder();
+          if (ord.pickupStatus !== 'confirmation') return;
+          ord.orderId = 'TS-' + Math.floor(1000 + Math.random() * 9000);
+          ord.createdAt = new Date().toISOString();
+          ord.driver = Object.assign({}, DUMMY_DRIVER);
+          Store.pickup.chatLog = [];
+          Store.pickup.activeOrder = ord;
+
+          SoundService.play('pickup_created');
+          NotificationService.add({
+            type: 'pickup',
+            title: 'Permintaan Pengangkutan Dibuat',
+            message: 'Pesanan ' + ord.orderId + ' (' + ord.wasteType + ') sedang dicarikan petugas.',
+            silentSfx: true,
+            relatedId: ord.orderId + '-created'
+          });
+          EventBus.emit('pickup:created', ord);
+          setStatus('searching');
+        }
+
+        function completeOrder() {
+          var ord = currentOrder();
+          if (ord.pickupStatus !== 'arrived') return;
+          clearTimers();
+          ord.completedAt = new Date().toISOString();
+          ord.pickupStatus = 'completed';
+
+          savePickupHistory(ord);
+          ActivityService.add({
+            type: 'pickup',
+            title: 'Pengangkutan Selesai',
+            description: ord.wasteType + ' di ' + ord.address,
+            createdAt: ord.completedAt,
+            status: 'Selesai',
+            relatedId: ord.orderId,
+            details: {
+              orderId: ord.orderId,
+              address: ord.address,
+              wasteType: ord.wasteType,
+              binCondition: ord.binCondition,
+              driver: ord.driver.name
+            }
+          });
+
+          SoundService.play('pickup_completed');
+          NotificationService.add({
+            type: 'pickup',
+            title: 'Pengangkutan Selesai!',
+            message: 'Pesanan ' + ord.orderId + ' selesai. Kapasitas tong direset ke 0%.',
+            silentSfx: true,
+            relatedId: ord.orderId + '-completed'
+          });
+
+          CapacityService.resetToZero();
+
+          Store.pickup.activeOrder = ord;
+          Store.persistAppState();
+          updateHomeBentoTile();
+          EventBus.emit('pickup:completed', ord);
+          render();
+        }
+
+        function cancelActiveOrder() {
+          var ord = currentOrder();
+          if (ord.pickupStatus === 'completed' || ord.pickupStatus === 'cancelled') return;
+          clearTimers();
+          ord.completedAt = new Date().toISOString();
+          ord.pickupStatus = 'cancelled';
+
+          savePickupHistory(ord);
+          ActivityService.add({
+            type: 'pickup',
+            title: 'Pengangkutan Dibatalkan',
+            description: (ord.wasteType || 'Sampah') + ' di ' + (ord.address || 'Rumah Saya'),
+            createdAt: ord.completedAt,
+            status: 'Dibatalkan',
+            relatedId: ord.orderId || ('CNL-' + Date.now()),
+            details: {
+              orderId: ord.orderId || '-',
+              address: ord.address,
+              wasteType: ord.wasteType
+            }
+          });
+          NotificationService.add({
+            type: 'pickup',
+            severity: 'danger',
+            title: 'Pesanan Dibatalkan',
+            message: 'Permintaan pengangkutan ' + (ord.orderId || '') + ' telah dibatalkan.',
+            relatedId: (ord.orderId || Date.now()) + '-cancelled'
+          });
+
+          Store.pickup.activeOrder = ord;
+          Store.persistAppState();
+          updateHomeBentoTile();
+          EventBus.emit('pickup:cancelled', ord);
+          render();
+        }
+
+        function resetToIdle() {
+          clearTimers();
+          formError = '';
+          travelIdx = 0;
+          Store.pickup.activeOrder = null;
+          Store.pickup.chatLog = [];
+          draft = createEmptyDraft();
+          Store.persistAppState();
+          updateHomeBentoTile();
+          render();
+        }
+
+        function promptCancel() {
+          Dialog.open(
+            'Batalkan Pesanan?',
+            '<p class="m-0">Apakah Anda yakin ingin membatalkan pemanggilan petugas pengangkut ini? Kapasitas tong tidak akan diubah.</p>',
+            [
+              { label: 'Tidak', className: 'btn-pill-secondary' },
+              { label: 'Ya, Batalkan', className: 'btn-pill-danger', onClick: cancelActiveOrder }
+            ]
+          );
+        }
+
+        function summaryRow(k, v) {
+          return '<div class="flex justify-between items-start gap-3">' +
+            '<span class="text-[14px] font-semibold text-[#475569] shrink-0">' + k + '</span>' +
+            '<span class="text-[15px] font-extrabold text-[#0F172A] text-right">' + v + '</span>' +
+          '</div>';
+        }
+
+        function render() {
+          var ord = currentOrder();
+          var st = ord.pickupStatus || 'idle';
+
+          if (st === 'idle') {
+            var wastes = [
+              { id: 'Organik', desc: 'Sisa makanan, daun, mudah terurai.', bg: '#DCFCE7', col: '#15803D', svg: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>' },
+              { id: 'Anorganik', desc: 'Plastik, botol, kertas, daur ulang.', bg: '#FEF9C3', col: '#854D0E', svg: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 2h4"/><path d="M9 2v3l-2 3v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8l-2-3V2"/></svg>' },
+              { id: 'Campuran', desc: 'Gabungan beberapa jenis sampah.', bg: '#F1F5F9', col: '#0F172A', svg: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>' }
+            ];
+            var conds = ['Sedikit', 'Setengah Penuh', 'Hampir Penuh', 'Penuh'];
+
+            container.innerHTML =
+              '<div class="stage-anim flex flex-col gap-3.5">' +
+                '<section class="bento-card">' +
+                  '<h3 class="text-[20px] font-extrabold text-[#0F172A] m-0">Panggil Petugas Pengangkut</h3>' +
+                  '<p class="text-[15px] font-medium text-[#475569] m-0 mt-1">Isi informasi singkat berikut agar petugas siap datang.</p>' +
+                '</section>' +
+                (formError ? '<div class="rounded-2xl bg-[#FEE2E2] border-2 border-[#DC2626] p-3.5 text-[15px] font-bold text-[#DC2626]" role="alert">' + escapeHtml(formError) + '</div>' : '') +
+                '<section class="bento-card">' +
+                  '<label for="angAddressInput" class="block text-[17px] font-extrabold text-[#0F172A] mb-2">Alamat Rumah</label>' +
+                  '<input id="angAddressInput" type="text" value="' + escapeHtml(ord.address) + '" class="w-full min-h-[50px] px-4 py-2.5 rounded-2xl border-2 border-[#CBD5E1] bg-[#F8FAFC] text-[17px] font-semibold text-[#0F172A]" />' +
+                  '<p class="text-[13px] font-semibold text-[#475569] m-0 mt-1.5">Lokasi ini merupakan data simulasi.</p>' +
+                '</section>' +
+                '<section class="bento-card">' +
+                  '<h4 class="text-[17px] font-extrabold text-[#0F172A] m-0 mb-2.5">Jenis Sampah</h4>' +
+                  '<div class="flex flex-col gap-2.5">' +
+                    wastes.map(function (w) {
+                      var sel = ord.wasteType === w.id;
+                      return '<button type="button" class="choice-card ' + (sel ? 'is-selected' : '') + '" data-ang-waste="' + w.id + '">' +
+                        '<span class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background:' + w.bg + ';color:' + w.col + '">' + w.svg + '</span>' +
+                        '<span class="flex-1 min-w-0"><span class="block text-[17px] font-extrabold text-[#0F172A]">' + w.id + '</span><span class="block text-[14px] text-[#475569]">' + w.desc + '</span></span>' +
+                        '<span class="choice-check">' + (sel ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : '') + '</span>' +
+                      '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</section>' +
+                '<section class="bento-card">' +
+                  '<h4 class="text-[17px] font-extrabold text-[#0F172A] m-0 mb-2.5">Kondisi Tempat Sampah</h4>' +
+                  '<div class="grid grid-cols-2 gap-2.5">' +
+                    conds.map(function (c) {
+                      return '<button type="button" class="pill-choice ' + (ord.binCondition === c ? 'is-selected' : '') + '" data-ang-cond="' + c + '">' + c + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</section>' +
+                '<section class="bento-card">' +
+                  '<label for="angNoteInput" class="block text-[17px] font-extrabold text-[#0F172A] mb-2">Catatan Tambahan (Opsional)</label>' +
+                  '<textarea id="angNoteInput" rows="2" class="w-full px-4 py-2.5 rounded-2xl border-2 border-[#CBD5E1] bg-[#F8FAFC] text-[16px] font-medium text-[#0F172A]" placeholder="Contoh: Tempat sampah berada di depan pagar rumah.">' + escapeHtml(ord.note) + '</textarea>' +
+                '</section>' +
+                '<button id="angSubmitBtn" type="button" class="btn-pill-primary">Panggil Pengangkut</button>' +
+              '</div>';
+
+            var addrIn = document.getElementById('angAddressInput');
+            var noteIn = document.getElementById('angNoteInput');
+            addrIn.addEventListener('input', function () { ord.address = addrIn.value; });
+            noteIn.addEventListener('input', function () { ord.note = noteIn.value; });
+            container.querySelectorAll('[data-ang-waste]').forEach(function (el) {
+              el.addEventListener('click', function () { ord.wasteType = el.getAttribute('data-ang-waste'); formError = ''; render(); });
+            });
+            container.querySelectorAll('[data-ang-cond]').forEach(function (el) {
+              el.addEventListener('click', function () { ord.binCondition = el.getAttribute('data-ang-cond'); formError = ''; render(); });
+            });
+            document.getElementById('angSubmitBtn').addEventListener('click', function () {
+              ord.address = addrIn.value.trim();
+              ord.note = noteIn.value.trim();
+              if (!ord.address) { formError = 'Mohon isi Alamat Rumah terlebih dahulu.'; SoundService.play('quiz_wrong'); render(); scrollArea.scrollTop = 0; return; }
+              if (!ord.wasteType) { formError = 'Mohon pilih salah satu Jenis Sampah.'; SoundService.play('quiz_wrong'); render(); scrollArea.scrollTop = 0; return; }
+              if (!ord.binCondition) { formError = 'Mohon pilih Kondisi Tempat Sampah.'; SoundService.play('quiz_wrong'); render(); scrollArea.scrollTop = 0; return; }
+              formError = '';
+              setStatus('confirmation');
+            });
+          } else if (st === 'confirmation') {
+            container.innerHTML =
+              '<div class="stage-anim flex flex-col gap-3.5">' +
+                '<section class="bento-card">' +
+                  '<h3 class="text-[22px] font-extrabold text-[#0F172A] m-0 mb-2">Periksa Pesanan Anda</h3>' +
+                  '<p class="text-[15px] text-[#475569] m-0 mb-4">Pastikan data berikut sudah benar sebelum memanggil petugas.</p>' +
+                  '<div class="flex flex-col gap-2.5 rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-4">' +
+                    summaryRow('Alamat Rumah', escapeHtml(ord.address)) +
+                    summaryRow('Jenis Sampah', escapeHtml(ord.wasteType)) +
+                    summaryRow('Kondisi Tong', escapeHtml(ord.binCondition)) +
+                    summaryRow('Catatan', ord.note ? escapeHtml(ord.note) : 'Tidak ada catatan') +
+                  '</div>' +
+                '</section>' +
+                '<button id="angConfirmBtn" type="button" class="btn-pill-primary">Konfirmasi Pesanan</button>' +
+                '<button id="angEditBtn" type="button" class="btn-pill-secondary">Kembali Edit</button>' +
+              '</div>';
+
+            document.getElementById('angEditBtn').addEventListener('click', function () { setStatus('idle'); });
+            document.getElementById('angConfirmBtn').addEventListener('click', confirmOrderCreation);
+          } else if (st === 'searching') {
+            container.innerHTML =
+              '<div class="stage-anim flex flex-col gap-3.5">' +
+                '<section class="bento-card flex flex-col items-center text-center py-7">' +
+                  '<div class="w-20 h-20 rounded-3xl bg-[#DCFCE7] flex items-center justify-center mb-3" aria-hidden="true">' +
+                    '<svg viewBox="0 0 64 64" width="48" height="48" fill="none"><rect x="8" y="20" width="30" height="22" rx="4" fill="#16A34A"/><path d="M38 26H48L55 33V42H38V26Z" fill="#15803D"/><circle cx="18" cy="45" r="5" fill="#0F172A"/><circle cx="46" cy="45" r="5" fill="#0F172A"/></svg>' +
+                  '</div>' +
+                  '<h3 class="text-[22px] font-extrabold text-[#0F172A] m-0">Mencari Petugas...</h3>' +
+                  '<p class="text-[16px] text-[#475569] m-0 mt-1.5">Sedang mencari petugas pengangkut untuk membantu Anda.</p>' +
+                  '<div class="flex items-center justify-center gap-2.5 my-4"><span class="search-dot"></span><span class="search-dot"></span><span class="search-dot"></span></div>' +
+                  '<div class="w-full rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3.5 text-left">' +
+                    summaryRow('Alamat', escapeHtml(ord.address)) +
+                    '<span class="inline-block mt-2 px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-[13px] font-extrabold">Status: Simulasi pencarian lokal</span>' +
+                  '</div>' +
+                '</section>' +
+                '<button id="angCancelBtn" type="button" class="btn-pill-danger">Batalkan Pesanan</button>' +
+              '</div>';
+            document.getElementById('angCancelBtn').addEventListener('click', promptCancel);
+          } else if (st === 'assigned') {
+            var d = ord.driver;
+            container.innerHTML =
+              '<div class="stage-anim flex flex-col gap-3.5">' +
+                '<section class="bento-card">' +
+                  '<span class="inline-block px-3.5 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] text-[13px] font-extrabold mb-2">Petugas Siap Membantu</span>' +
+                  '<h3 class="text-[22px] font-extrabold text-[#0F172A] m-0 mb-3">Petugas Ditemukan!</h3>' +
+                  '<div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] mb-3">' +
+                    '<div class="w-14 h-14 rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] flex items-center justify-center shrink-0">' +
+                      '<svg viewBox="0 0 48 48" width="38" height="38" fill="none"><circle cx="24" cy="17" r="8" fill="#15803D"/><path d="M10 40C10 32.5 16.2 27 24 27C31.8 27 38 32.5 38 40" fill="#16A34A"/></svg>' +
+                    '</div>' +
+                    '<div class="min-w-0">' +
+                      '<p class="text-[19px] font-extrabold text-[#0F172A] m-0">' + escapeHtml(d.name) + '</p>' +
+                      '<p class="text-[14px] font-bold text-[#475569] m-0">' + escapeHtml(d.vehicle) + ' • ' + escapeHtml(d.plate) + '</p>' +
+                      '<p class="text-[13px] font-extrabold text-[#15803D] m-0 mt-0.5">ID: ' + escapeHtml(d.id) + ' • Rating Simulasi: ' + escapeHtml(d.rating) + '/5</p>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="flex flex-col gap-2 rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3.5">' +
+                    summaryRow('ID Pesanan', escapeHtml(ord.orderId)) +
+                    summaryRow('Alamat', escapeHtml(ord.address)) +
+                    summaryRow('Sampah', escapeHtml(ord.wasteType) + ' (' + escapeHtml(ord.binCondition) + ')') +
+                  '</div>' +
+                '</section>' +
+                '<div class="grid grid-cols-2 gap-2.5">' +
+                  '<button id="angChatBtn" type="button" class="btn-pill-secondary">Chat Petugas</button>' +
+                  '<button id="angCallBtn" type="button" class="btn-pill-secondary">Telepon Petugas</button>' +
+                '</div>' +
+                '<button id="angTrackBtn" type="button" class="btn-pill-primary">Lihat Pelacakan</button>' +
+                '<button id="angCancelBtn" type="button" class="btn-pill-danger">Batalkan Pesanan</button>' +
+              '</div>';
+
+            document.getElementById('angChatBtn').addEventListener('click', function () { openInteractiveChat(d); });
+            document.getElementById('angCallBtn').addEventListener('click', function () {
+              Dialog.open('Telepon Petugas (Simulasi)', '<p class="m-0">Fitur telepon ke <strong>' + escapeHtml(d.name) + '</strong> (' + escapeHtml(d.plate) + ') bersifat simulasi lokal pada prototipe dan tidak melakukan panggilan telepon nyata.</p>', [{ label: 'Mengerti', className: 'btn-pill-primary' }]);
+            });
+            document.getElementById('angTrackBtn').addEventListener('click', function () {
+              NotificationService.add({
+                type: 'pickup',
+                title: 'Petugas Menuju Lokasi',
+                message: d.name + ' sedang dalam perjalanan menuju ' + ord.address + '.',
+                relatedId: ord.orderId + '-otw'
+              });
+              setStatus('on_the_way');
+            });
+            document.getElementById('angCancelBtn').addEventListener('click', promptCancel);
+          } else if (st === 'on_the_way') {
+            var pt = ROUTE_POINTS[travelIdx] || ROUTE_POINTS[0];
+            var drv = ord.driver;
+            container.innerHTML =
+              '<div class="stage-anim flex flex-col gap-3.5">' +
+                '<section class="bento-card">' +
+                  '<h3 class="text-[20px] font-extrabold text-[#0F172A] m-0 mb-3">Petugas Sedang Menuju Lokasi</h3>' +
+                  '<div class="sim-map mb-3" aria-label="Peta Simulasi Perjalanan Petugas">' +
+                    '<svg viewBox="0 0 350 250" width="100%" height="100%" fill="none">' +
+                      '<rect width="350" height="250" fill="#E2E8F0"/>' +
+                      '<rect x="132" y="18" width="98" height="66" rx="14" fill="#DCFCE7" stroke="#86EFAC" stroke-width="2"/>' +
+                      '<circle cx="155" cy="40" r="10" fill="#16A34A"/><circle cx="172" cy="46" r="8" fill="#15803D"/><circle cx="206" cy="38" r="9" fill="#16A34A"/>' +
+                      '<text x="181" y="74" text-anchor="middle" fill="#15803D" font-size="10" font-weight="800">Taman Warga</text>' +
+                      '<rect x="16" y="18" width="90" height="64" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>' +
+                      '<rect x="28" y="30" width="28" height="22" rx="4" fill="#CBD5E1"/><rect x="66" y="30" width="28" height="22" rx="4" fill="#CBD5E1"/>' +
+                      '<rect x="16" y="110" width="84" height="58" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>' +
+                      '<rect x="28" y="124" width="26" height="28" rx="4" fill="#CBD5E1"/><rect x="62" y="124" width="26" height="28" rx="4" fill="#CBD5E1"/>' +
+                      '<rect x="234" y="142" width="98" height="88" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>' +
+                      '<rect x="248" y="156" width="32" height="26" rx="4" fill="#CBD5E1"/><rect x="288" y="156" width="30" height="26" rx="4" fill="#CBD5E1"/>' +
+                      '<path d="M0 96 H350" stroke="#FFFFFF" stroke-width="24"/>' +
+                      '<path d="M118 0 V250" stroke="#FFFFFF" stroke-width="20"/>' +
+                      '<path d="M220 96 V250" stroke="#FFFFFF" stroke-width="18"/>' +
+                      '<path d="M0 202 H220" stroke="#FFFFFF" stroke-width="20"/>' +
+                      '<path d="M8 96 H342" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 6"/>' +
+                      '<path d="M118 8 V242" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 6"/>' +
+                      '<path d="M8 202 H214" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 6"/>' +
+                      '<text x="64" y="206" text-anchor="middle" fill="#64748B" font-size="9" font-weight="700">Jl. Melati</text>' +
+                      '<text x="276" y="100" text-anchor="middle" fill="#64748B" font-size="9" font-weight="700">Jl. Kenanga</text>' +
+                      '<path d="M49 200 L147 170 L189 135 L224 105 L287 65" stroke="#DCFCE7" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>' +
+                      '<path d="M49 200 L147 170 L189 135 L224 105 L287 65" stroke="#16A34A" stroke-width="4.5" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>' +
+                      '<circle cx="49" cy="200" r="8" fill="#0F172A" stroke="#FFFFFF" stroke-width="2.5"/>' +
+                      '<rect x="14" y="214" width="72" height="18" rx="9" fill="#0F172A"/>' +
+                      '<text x="50" y="226" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="800">Pos Petugas</text>' +
+                      '<g transform="translate(269, 44)"><circle cx="18" cy="21" r="21" fill="#DCFCE7" stroke="#15803D" stroke-width="2.5"/><path d="M8 22L18 12L28 22V31H21V24H15V31H8V22Z" fill="#15803D"/></g>' +
+                    '</svg>' +
+                    '<span class="absolute right-3 top-2 px-2.5 py-0.5 rounded-full bg-[#15803D] text-white text-[11px] font-extrabold">Lokasi Rumah</span>' +
+                    '<div id="angDriverMarker" class="driver-marker flex flex-col items-center" style="left:' + pt.left + ';top:' + pt.top + '">' +
+                      '<span class="px-2 py-0.5 rounded-full bg-[#EA5808] text-white text-[11px] font-extrabold mb-1 whitespace-nowrap">Budi Santoso</span>' +
+                      '<div class="w-10 h-10 rounded-full bg-white border-2 border-[#EA5808] flex items-center justify-center">' +
+                        '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#EA5808" stroke-width="2.2"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h3l2 5h-5l-3 6H5.5"/></svg>' +
+                      '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="flex flex-col gap-2 rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3.5">' +
+                    summaryRow('Petugas', escapeHtml(drv.name) + ' (' + escapeHtml(drv.plate) + ')') +
+                    '<div class="flex justify-between items-start gap-2 pt-1.5 border-t border-[#CBD5E1]">' +
+                      '<span class="text-[14px] font-semibold text-[#475569]">Status</span>' +
+                      '<span id="angTrackStatus" class="text-[14px] font-extrabold text-[#15803D] text-right">' + pt.status + '</span>' +
+                    '</div>' +
+                    '<div class="flex justify-between items-start gap-2">' +
+                      '<span class="text-[14px] font-semibold text-[#475569]">Estimasi</span>' +
+                      '<span id="angTrackEta" class="text-[14px] font-extrabold text-[#EA5808] text-right">' + pt.eta + '</span>' +
+                    '</div>' +
+                  '</div>' +
+                '</section>' +
+                '<div class="grid grid-cols-2 gap-2.5">' +
+                  '<button id="angChatOtwBtn" type="button" class="btn-pill-secondary">Chat Petugas</button>' +
+                  '<button id="angCancelBtn" type="button" class="btn-pill-danger">Batalkan</button>' +
+                '</div>' +
+              '</div>';
+            document.getElementById('angChatOtwBtn').addEventListener('click', function () { openInteractiveChat(drv); });
+            document.getElementById('angCancelBtn').addEventListener('click', promptCancel);
+          } else if (st === 'arrived') {
+            container.innerHTML =
+              '<div class="stage-anim flex flex-col gap-3.5">' +
+                '<section class="bento-card flex flex-col items-center text-center">' +
+                  '<div class="w-18 h-18 p-3 rounded-3xl bg-[#DCFCE7] border-2 border-[#16A34A] flex items-center justify-center mb-3">' +
+                    '<svg viewBox="0 0 48 48" width="42" height="42" fill="none"><circle cx="24" cy="17" r="8" fill="#15803D"/><path d="M10 40C10 32.5 16.2 27 24 27C31.8 27 38 32.5 38 40" fill="#16A34A"/></svg>' +
+                  '</div>' +
+                  '<h3 class="text-[22px] font-extrabold text-[#0F172A] m-0">Petugas Telah Tiba!</h3>' +
+                  '<p class="text-[16px] text-[#475569] m-0 mt-1.5 mb-4">' + escapeHtml(ord.driver.name) + ' sudah berada di lokasi rumah Anda.</p>' +
+                  '<div class="w-full flex flex-col gap-2 rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3.5 text-left">' +
+                    summaryRow('ID Pesanan', escapeHtml(ord.orderId)) +
+                    summaryRow('Alamat', escapeHtml(ord.address)) +
+                    summaryRow('Jenis Sampah', escapeHtml(ord.wasteType)) +
+                  '</div>' +
+                '</section>' +
+                '<button id="angDoneBtn" type="button" class="btn-pill-primary">Konfirmasi Pengangkutan</button>' +
+                '<button id="angCancelBtn" type="button" class="btn-pill-danger">Batalkan Pesanan</button>' +
+              '</div>';
+
+            document.getElementById('angDoneBtn').addEventListener('click', function () {
+              Dialog.open(
+                'Konfirmasi Pengangkutan',
+                '<p class="m-0">Apakah sampah Anda sudah berhasil diangkut oleh petugas? Kapasitas tong di Beranda akan direset ke 0%.</p>',
+                [
+                  { label: 'Belum', className: 'btn-pill-secondary' },
+                  { label: 'Ya, Sudah Diangkut', className: 'btn-pill-primary', onClick: completeOrder }
+                ]
+              );
+            });
+            document.getElementById('angCancelBtn').addEventListener('click', promptCancel);
+          } else if (st === 'completed') {
+            container.innerHTML =
+              '<div class="stage-anim flex flex-col gap-3.5">' +
+                '<section class="bento-card flex flex-col items-center text-center py-6">' +
+                  '<div class="w-20 h-20 rounded-3xl bg-[#DCFCE7] border-2 border-[#16A34A] flex items-center justify-center mb-3">' +
+                    '<svg viewBox="0 0 64 64" width="52" height="52" fill="none"><rect x="16" y="20" width="26" height="32" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="3.5"/><rect x="13" y="14" width="32" height="6" rx="3" fill="#15803D"/><circle cx="46" cy="44" r="12" fill="#16A34A"/><polyline points="40 44 44.5 48.5 52 40.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+                  '</div>' +
+                  '<h3 class="text-[22px] font-extrabold text-[#15803D] m-0">Pengangkutan Selesai!</h3>' +
+                  '<p class="text-[16px] text-[#475569] m-0 mt-1.5 mb-4">Terima kasih telah menjaga lingkungan tetap bersih!</p>' +
+                  '<div class="w-full flex flex-col gap-2 rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3.5 text-left">' +
+                    summaryRow('ID Pesanan', escapeHtml(ord.orderId)) +
+                    summaryRow('Jenis Sampah', escapeHtml(ord.wasteType)) +
+                    summaryRow('Alamat', escapeHtml(ord.address)) +
+                    summaryRow('Status', 'Selesai') +
+                  '</div>' +
+                '</section>' +
+                '<button id="angResetBtn" type="button" class="btn-pill-primary">Kembali ke Angkut</button>' +
+                '<button id="angGoHomeBtn" type="button" class="btn-pill-secondary">Kembali ke Beranda</button>' +
+              '</div>';
+
+            document.getElementById('angResetBtn').addEventListener('click', resetToIdle);
+            document.getElementById('angGoHomeBtn').addEventListener('click', function () { resetToIdle(); Router.go('home'); });
+          } else if (st === 'cancelled') {
+            container.innerHTML =
+              '<div class="stage-anim flex flex-col gap-3.5">' +
+                '<section class="bento-card flex flex-col items-center text-center py-6">' +
+                  '<div class="w-18 h-18 p-4 rounded-3xl bg-[#FEE2E2] border-2 border-[#DC2626] flex items-center justify-center mb-3">' +
+                    '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#DC2626" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+                  '</div>' +
+                  '<h3 class="text-[22px] font-extrabold text-[#DC2626] m-0">Pesanan Dibatalkan</h3>' +
+                  '<p class="text-[16px] text-[#475569] m-0 mt-1.5 mb-4">Permintaan pengangkutan dibatalkan dan dicatat di Riwayat.</p>' +
+                '</section>' +
+                '<button id="angResetBtn" type="button" class="btn-pill-primary">Kembali ke Formulir Angkut</button>' +
+              '</div>';
+            document.getElementById('angResetBtn').addEventListener('click', resetToIdle);
+          }
+        }
+
+        function init() {
+          updateHomeBentoTile();
+          if (Store.pickup.activeOrder) {
+            var st = Store.pickup.activeOrder.pickupStatus;
+            if (st === 'searching' || st === 'on_the_way') {
+              setStatus(st);
+              return;
+            }
+          }
+          render();
+        }
+
+        return {
+          init: init,
+          render: render,
+          resetToIdle: resetToIdle
+        };
+      })();
+
+      /* ==========================================================
+         10. SORTING SERVICE (Slide 4 — Pilah Sampah)
+         ========================================================== */
+      var SortingService = (function () {
+        var QUICK_ITEMS = {
+          organic: ['Sisa makanan', 'Kulit buah', 'Sayuran', 'Daun kering', 'Ampas kopi', 'Cangkang telur'],
+          inorganic: ['Botol plastik', 'Kertas', 'Kardus', 'Kaleng', 'Botol kaca', 'Kemasan plastik']
+        };
+
+        var IOT_SAMPLES = [
+          { wasteName: 'Kulit Pisang', category: 'organic', weight: 0.3 },
+          { wasteName: 'Botol Plastik', category: 'inorganic', weight: 0.2 },
+          { wasteName: 'Sisa Sayuran', category: 'organic', weight: 0.5 },
+          { wasteName: 'Kaleng Minuman', category: 'inorganic', weight: 0.2 },
+          { wasteName: 'Ampas Kopi', category: 'organic', weight: 0.1 },
+          { wasteName: 'Kardus Bekas', category: 'inorganic', weight: 0.6 }
+        ];
+
+        var QUIZ_QUESTIONS = [
+          { q: 'Kulit pisang termasuk sampah apa?', a: 'organic', label: 'Organik', ex: 'Kulit pisang bahan alami yang mudah terurai (Organik).' },
+          { q: 'Botol plastik termasuk sampah apa?', a: 'inorganic', label: 'Anorganik', ex: 'Botol plastik sulit terurai dan dapat didaur ulang (Anorganik).' },
+          { q: 'Daun kering termasuk sampah apa?', a: 'organic', label: 'Organik', ex: 'Daun kering berasal dari tumbuhan dan cocok untuk kompos (Organik).' },
+          { q: 'Kaleng minuman termasuk sampah apa?', a: 'inorganic', label: 'Anorganik', ex: 'Kaleng logam termasuk Anorganik yang bisa didaur ulang.' },
+          { q: 'Ampas kopi & cangkang telur termasuk sampah apa?', a: 'organic', label: 'Organik', ex: 'Keduanya bahan alami yang mudah terurai (Organik).' }
+        ];
+
+        var TIPS = [
+          'Pisahkan sampah sejak dari dapur.',
+          'Gunakan dua wadah berbeda (Hijau & Kuning).',
+          'Bilas kemasan plastik sebelum disimpan.',
+          'Jangan campur sampah basah dan kering.',
+          'Kurangi plastik sekali pakai saat belanja.',
+          'Olah sisa organik yang sesuai menjadi kompos.'
+        ];
+
+        var selectedCat = '';
+        var iotCursor = 0;
+        var iotInterval = null;
+        var isScanning = false;
+        var quizIdx = 0;
+        var quizCorrect = 0;
+        var quizAnswered = false;
+        var quizDone = false;
+
+        var chartArea = document.getElementById('pilahChartArea');
+        var summaryArea = document.getElementById('pilahSummaryArea');
+        var historyArea = document.getElementById('pilahHistoryArea');
+        var quizArea = document.getElementById('pilahQuizArea');
+        var tipsArea = document.getElementById('pilahTipsArea');
+        var feedbackEl = document.getElementById('pilahFeedback');
+        var formEl = document.getElementById('pilahManualForm');
+        var formErrEl = document.getElementById('pilahFormError');
+        var quickChipsEl = document.getElementById('pilahQuickChips');
+        var nameInput = document.getElementById('pilahNameInput');
+        var weightInput = document.getElementById('pilahWeightInput');
+        var dateInput = document.getElementById('pilahDateInput');
+        var noteInput = document.getElementById('pilahNoteInput');
+        var homeTileTitle = document.getElementById('homeSortTileTitle');
+        var homeTileSub = document.getElementById('homeSortTileSub');
+
+        function persist() {
+          StorageService.write(StorageService.KEYS.SORTING, Store.sorting.records);
+        }
+
+        function calculateComposition() {
+          var orgW = 0;
+          var inorgW = 0;
+          Store.sorting.records.forEach(function (r) {
+            var w = Number(r.weight);
+            if (!Number.isFinite(w) || w <= 0) return;
+            if (r.category === 'organic') orgW += w;
+            else if (r.category === 'inorganic') inorgW += w;
+          });
+          var total = orgW + inorgW;
+          if (total <= 0) {
+            return { hasData: false, totalWeight: 0, organicWeight: 0, inorganicWeight: 0, organicPct: 0, inorganicPct: 0 };
+          }
+          var orgPct = Math.round((orgW / total) * 100);
+          return {
+            hasData: true,
+            totalWeight: Number(total.toFixed(2)),
+            organicWeight: Number(orgW.toFixed(2)),
+            inorganicWeight: Number(inorgW.toFixed(2)),
+            organicPct: orgPct,
+            inorganicPct: 100 - orgPct
+          };
+        }
+
+        function addRecord(payload) {
+          var w = Number(payload.weight);
+          if (!Number.isFinite(w) || w <= 0) return null;
+          var cat = payload.category === 'inorganic' ? 'inorganic' : 'organic';
+          var catLabel = cat === 'organic' ? 'Organik' : 'Anorganik';
+          var rec = {
+            id: 'SRT-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            wasteName: String(payload.wasteName || '').trim(),
+            category: cat,
+            weight: Number(w.toFixed(2)),
+            date: payload.date || todayDateStr(),
+            note: String(payload.note || '').trim(),
+            createdAt: new Date().toISOString()
+          };
+          Store.sorting.records.unshift(rec);
+          persist();
+
+          SoundService.play('sorting_saved');
+          NotificationService.add({
+            type: 'sorting',
+            title: 'Sampah ' + catLabel + ' Dicatat',
+            message: 'Anda mencatat ' + rec.weight + ' kg ' + rec.wasteName + ' (' + catLabel + ').',
+            silentSfx: true,
+            relatedId: rec.id
+          });
+
+          ActivityService.add({
+            type: 'sorting',
+            title: 'Sampah ' + catLabel + ' Dicatat',
+            description: rec.wasteName + ' • ' + rec.weight + ' kg',
+            createdAt: rec.createdAt,
+            status: 'Selesai',
+            relatedId: rec.id,
+            details: {
+              wasteName: rec.wasteName,
+              category: catLabel,
+              weight: rec.weight,
+              date: rec.date
+            }
+          });
+
+          // Never touch Homepage capacity on sorting!
+          EventBus.emit('sorting:record-added', rec);
+          renderDataViews();
+          return rec;
+        }
+
+        function deleteRecord(id) {
+          Store.sorting.records = Store.sorting.records.filter(function (r) { return r.id !== id; });
+          persist();
+          ActivityService.removeByRelatedId(id);
+          EventBus.emit('sorting:record-deleted', { id: id });
+          renderDataViews();
+        }
+
+        function updateHomeBentoTile(comp) {
+          if (!comp.hasData) {
+            homeTileTitle.textContent = '0 kg Tercatat';
+            homeTileSub.textContent = 'Belum ada data pilah';
+          } else {
+            homeTileTitle.textContent = comp.totalWeight + ' kg Tercatat';
+            homeTileSub.textContent = 'Org ' + comp.organicPct + '% • Anorg ' + comp.inorganicPct + '%';
+          }
+        }
+
+        function renderDataViews() {
+          var comp = calculateComposition();
+          updateHomeBentoTile(comp);
+          var circ = 2 * Math.PI * 50;
+
+          if (!comp.hasData) {
+            chartArea.innerHTML =
+              '<div class="flex flex-col items-center text-center py-3">' +
+                '<svg viewBox="0 0 130 130" width="124" height="124" aria-hidden="true">' +
+                  '<circle cx="65" cy="65" r="50" fill="none" stroke="#E2E8F0" stroke-width="16" />' +
+                  '<text x="65" y="70" text-anchor="middle" fill="#475569" font-size="14" font-weight="800">0 kg</text>' +
+                '</svg>' +
+                '<p class="text-[17px] font-extrabold text-[#0F172A] m-0 mt-2">Belum ada data pemilahan</p>' +
+              '</div>';
+          } else {
+            var orgLen = (comp.organicPct / 100) * circ;
+            var inorgLen = (comp.inorganicPct / 100) * circ;
+            chartArea.innerHTML =
+              '<div class="grid grid-cols-[124px_1fr] items-center gap-3.5">' +
+                '<div class="relative w-[124px] h-[124px] flex items-center justify-center">' +
+                  '<svg viewBox="0 0 130 130" width="124" height="124" class="-rotate-90" aria-label="Grafik komposisi sampah">' +
+                    '<circle cx="65" cy="65" r="50" fill="none" stroke="#E2E8F0" stroke-width="16" />' +
+                    '<circle class="donut-segment" cx="65" cy="65" r="50" fill="none" stroke="#16A34A" stroke-width="16" stroke-dasharray="' + orgLen.toFixed(1) + ' ' + circ.toFixed(1) + '" stroke-dashoffset="0" />' +
+                    '<circle class="donut-segment" cx="65" cy="65" r="50" fill="none" stroke="#EAB308" stroke-width="16" stroke-dasharray="' + inorgLen.toFixed(1) + ' ' + circ.toFixed(1) + '" stroke-dashoffset="-' + orgLen.toFixed(1) + '" />' +
+                  '</svg>' +
+                  '<div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">' +
+                    '<span class="text-[18px] font-extrabold text-[#0F172A] tabular-nums leading-none">' + comp.totalWeight + ' kg</span>' +
+                    '<span class="text-[11px] font-bold text-[#475569] mt-0.5">Total</span>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="flex flex-col gap-2">' +
+                  '<div class="rounded-2xl bg-[#DCFCE7] border border-[#16A34A] px-3 py-2 flex items-center justify-between">' +
+                    '<div><span class="block text-[13px] font-extrabold text-[#15803D]">Organik</span><span class="text-[13px] font-bold text-[#0F172A] tabular-nums">' + comp.organicWeight + ' kg</span></div>' +
+                    '<span class="text-[22px] font-extrabold text-[#15803D] tabular-nums">' + comp.organicPct + '%</span>' +
+                  '</div>' +
+                  '<div class="rounded-2xl bg-[#FEF9C3] border border-[#EAB308] px-3 py-2 flex items-center justify-between">' +
+                    '<div><span class="block text-[13px] font-extrabold text-[#854D0E]">Anorganik</span><span class="text-[13px] font-bold text-[#0F172A] tabular-nums">' + comp.inorganicWeight + ' kg</span></div>' +
+                    '<span class="text-[22px] font-extrabold text-[#854D0E] tabular-nums">' + comp.inorganicPct + '%</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+          }
+
+          var uniqueDays = new Set(Store.sorting.records.map(function (r) { return r.date; }).filter(Boolean)).size;
+          var progPct = Math.min(100, Math.round((uniqueDays / 7) * 100));
+          summaryArea.innerHTML =
+            '<div class="grid grid-cols-2 gap-2.5 mb-3">' +
+              '<div class="rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3"><span class="block text-[12px] font-bold text-[#475569]">Total Sampah</span><strong class="text-[19px] tabular-nums">' + comp.totalWeight + ' kg</strong></div>' +
+              '<div class="rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3"><span class="block text-[12px] font-bold text-[#475569]">Jumlah Catatan</span><strong class="text-[19px] tabular-nums">' + Store.sorting.records.length + ' kali</strong></div>' +
+            '</div>' +
+            '<div class="rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3.5">' +
+              '<div class="flex items-center justify-between mb-1.5">' +
+                '<span class="text-[15px] font-extrabold text-[#0F172A]">Konsistensi Memilah</span>' +
+                '<span class="text-[14px] font-extrabold text-[#15803D] tabular-nums">' + uniqueDays + ' / 7 hari</span>' +
+              '</div>' +
+              '<div class="w-full h-3 rounded-full bg-[#E2E8F0] overflow-hidden">' +
+                '<div class="h-full rounded-full bg-[#16A34A]" style="width:' + progPct + '%;transition:width 400ms ease"></div>' +
+              '</div>' +
+            '</div>';
+
+          if (Store.sorting.records.length === 0) {
+            historyArea.innerHTML = '<p class="text-[15px] font-semibold text-[#475569] m-0 text-center py-2">Belum ada catatan pemilahan. Yuk mulai memilah sampah!</p>';
+          } else {
+            historyArea.innerHTML = '<div class="flex flex-col gap-2.5">' + Store.sorting.records.map(function (r) {
+              var isOrg = r.category === 'organic';
+              var badgeBg = isOrg ? '#DCFCE7' : '#FEF9C3';
+              var badgeCol = isOrg ? '#15803D' : '#854D0E';
+              var label = isOrg ? 'Organik' : 'Anorganik';
+              return '<div class="rounded-2xl border border-[#CBD5E1] bg-[#F8FAFC] p-3 flex items-center justify-between gap-2.5">' +
+                '<div class="min-w-0">' +
+                  '<p class="text-[16px] font-extrabold text-[#0F172A] m-0 truncate">' + escapeHtml(r.wasteName) + '</p>' +
+                  '<div class="flex flex-wrap items-center gap-1.5 mt-1">' +
+                    '<span class="px-2 py-0.5 rounded-full text-[12px] font-extrabold" style="background:' + badgeBg + ';color:' + badgeCol + '">' + label + '</span>' +
+                    '<span class="text-[13px] font-extrabold tabular-nums">' + r.weight + ' kg</span>' +
+                    '<span class="text-[12px] font-semibold text-[#475569]">' + escapeHtml(r.date) + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<button type="button" class="pilah-del-btn min-w-[54px] min-h-[48px] px-3 rounded-xl bg-[#FEE2E2] text-[#DC2626] text-[13px] font-extrabold border border-[#DC2626] cursor-pointer shrink-0" data-del-id="' + escapeHtml(r.id) + '">Hapus</button>' +
+              '</div>';
+            }).join('') + '</div>';
+
+            historyArea.querySelectorAll('.pilah-del-btn').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-del-id');
+                Dialog.open(
+                  'Hapus Catatan?',
+                  '<p class="m-0">Catatan pemilahan ini akan dihapus dan grafik komposisi dihitung ulang.</p>',
+                  [
+                    { label: 'Batal', className: 'btn-pill-secondary' },
+                    { label: 'Ya, Hapus', className: 'btn-pill-danger', onClick: function () { deleteRecord(id); } }
+                  ]
+                );
+              });
+            });
+          }
+        }
+
+        function triggerIoTScan() {
+          if (isScanning) return;
+          isScanning = true;
+          var item = IOT_SAMPLES[iotCursor % IOT_SAMPLES.length];
+          iotCursor += 1;
+
+          var box = document.getElementById('pilahIotBox');
+          var t = document.getElementById('pilahIotTitle');
+          var s = document.getElementById('pilahIotSub');
+          box.style.backgroundColor = '#F8FAFC';
+          box.style.borderColor = '#16A34A';
+          t.textContent = 'Memindai objek masuk...';
+          s.textContent = 'Sensor optik & berat menganalisis kategori.';
+
+          setTimeout(function () {
+            var isOrg = item.category === 'organic';
+            addRecord({
+              wasteName: item.wasteName,
+              category: item.category,
+              weight: item.weight,
+              date: todayDateStr(),
+              note: 'Terdeteksi otomatis oleh sensor IoT (Simulasi)'
+            });
+            box.style.backgroundColor = isOrg ? '#DCFCE7' : '#FEF9C3';
+            box.style.borderColor = isOrg ? '#16A34A' : '#EAB308';
+            t.textContent = 'Terdeteksi: ' + item.wasteName + ' (' + item.weight + ' kg)';
+            s.textContent = 'Masuk ke ' + (isOrg ? 'Tong Hijau (Organik)' : 'Tong Kuning (Anorganik)');
+            showFeedback('Sensor IoT mencatat ' + item.weight + ' kg ' + item.wasteName + '.');
+            isScanning = false;
+          }, 600);
+        }
+
+        function showFeedback(msg) {
+          feedbackEl.textContent = msg;
+          feedbackEl.classList.remove('hidden');
+          setTimeout(function () { feedbackEl.classList.add('hidden'); }, 3500);
+        }
+
+        function renderQuickChips() {
+          var items = QUICK_ITEMS[selectedCat] || [];
+          quickChipsEl.innerHTML = items.map(function (txt) {
+            return '<button type="button" class="filter-chip" data-qchip="' + escapeHtml(txt) + '">' + escapeHtml(txt) + '</button>';
+          }).join('');
+          quickChipsEl.querySelectorAll('[data-qchip]').forEach(function (c) {
+            c.addEventListener('click', function () { nameInput.value = c.getAttribute('data-qchip'); });
+          });
+        }
+
+        function renderQuiz() {
+          if (quizDone) {
+            var allOk = quizCorrect === QUIZ_QUESTIONS.length;
+            quizArea.innerHTML =
+              '<div id="pilahQuizRes" class="confetti-stage rounded-2xl bg-[#DCFCE7] border-2 border-[#16A34A] p-4 text-center">' +
+                '<p class="text-[19px] font-extrabold text-[#15803D] m-0">' + (allOk ? 'Sempurna! Semua Benar' : 'Hebat! Anda Selesai') + '</p>' +
+                '<p class="text-[26px] font-extrabold text-[#0F172A] my-1.5 tabular-nums">' + quizCorrect + ' / ' + QUIZ_QUESTIONS.length + ' Benar</p>' +
+                '<button id="pilahQuizRestart" type="button" class="btn-pill-primary min-h-[48px] relative z-10">Ulangi Kuis</button>' +
+              '</div>';
+            if (allOk) {
+              SoundService.play('pickup_completed');
+              if (!prefersReducedMotion()) {
+                var cols = ['#16A34A', '#15803D', '#EAB308', '#EA5808'];
+                var card = document.getElementById('pilahQuizRes');
+                for (var i = 0; i < 24; i++) {
+                  var p = document.createElement('span');
+                  p.className = 'confetti-piece';
+                  p.style.left = (5 + Math.random() * 90) + '%';
+                  p.style.backgroundColor = cols[i % cols.length];
+                  p.style.animationDelay = (Math.random() * 0.35) + 's';
+                  card.appendChild(p);
+                }
+              }
+            }
+            document.getElementById('pilahQuizRestart').addEventListener('click', function () {
+              quizIdx = 0; quizCorrect = 0; quizAnswered = false; quizDone = false;
+              renderQuiz();
+            });
+            return;
+          }
+
+          var q = QUIZ_QUESTIONS[quizIdx];
+          quizArea.innerHTML =
+            '<div id="pilahQBox" class="rounded-2xl bg-[#F8FAFC] border-2 border-[#CBD5E1] p-3.5 transition-colors duration-200">' +
+              '<span class="inline-block px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[12px] font-extrabold mb-1.5">Pertanyaan ' + (quizIdx + 1) + ' / ' + QUIZ_QUESTIONS.length + '</span>' +
+              '<p class="text-[16px] font-extrabold text-[#0F172A] m-0 mb-2.5">' + escapeHtml(q.q) + '</p>' +
+              '<div class="grid grid-cols-2 gap-2 mb-2.5">' +
+                '<button type="button" class="pill-choice pilah-q-opt" data-no-click-sfx="true" data-qans="organic">Organik</button>' +
+                '<button type="button" class="pill-choice pilah-q-opt" data-no-click-sfx="true" data-qans="inorganic">Anorganik</button>' +
+              '</div>' +
+              '<div id="pilahQFb" class="hidden rounded-xl p-2.5 text-[14px] font-bold mb-2.5 bg-white"></div>' +
+              '<button id="pilahQNext" type="button" class="hidden btn-pill-primary min-h-[48px]">' + (quizIdx === QUIZ_QUESTIONS.length - 1 ? 'Lihat Hasil' : 'Pertanyaan Berikutnya') + '</button>' +
+            '</div>';
+
+          quizArea.querySelectorAll('.pilah-q-opt').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              if (quizAnswered) return;
+              quizAnswered = true;
+              var ok = btn.getAttribute('data-qans') === q.a;
+              var box = document.getElementById('pilahQBox');
+              var fb = document.getElementById('pilahQFb');
+              if (ok) {
+                quizCorrect += 1;
+                SoundService.play('quiz_correct');
+                box.style.backgroundColor = '#DCFCE7';
+                box.style.borderColor = '#16A34A';
+                fb.style.color = '#15803D';
+              } else {
+                SoundService.play('quiz_wrong');
+                box.style.backgroundColor = '#FEE2E2';
+                box.style.borderColor = '#DC2626';
+                box.classList.remove('quiz-shake');
+                void box.offsetWidth;
+                box.classList.add('quiz-shake');
+                fb.style.color = '#DC2626';
+              }
+              fb.textContent = (ok ? 'Benar! ' : 'Kurang tepat. ') + q.ex;
+              fb.classList.remove('hidden');
+              document.getElementById('pilahQNext').classList.remove('hidden');
+            });
+          });
+
+          document.getElementById('pilahQNext').addEventListener('click', function () {
+            quizAnswered = false;
+            if (quizIdx < QUIZ_QUESTIONS.length - 1) quizIdx += 1; else quizDone = true;
+            renderQuiz();
+          });
+        }
+
+        function init() {
+          dateInput.value = todayDateStr();
+
+          tipsArea.innerHTML = TIPS.map(function (tip, idx) {
+            return '<div class="rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-3 flex items-center gap-3">' +
+              '<span class="w-8 h-8 rounded-xl bg-[#DCFCE7] text-[#15803D] font-extrabold text-[14px] flex items-center justify-center shrink-0">' + (idx + 1) + '</span>' +
+              '<p class="text-[15px] font-semibold text-[#0F172A] m-0">' + escapeHtml(tip) + '</p>' +
+            '</div>';
+          }).join('');
+
+          document.getElementById('pilahScanNowBtn').addEventListener('click', triggerIoTScan);
+
+          document.getElementById('pilahToggleAutoBtn').addEventListener('click', function () {
+            Store.sorting.autoSensorEnabled = !Store.sorting.autoSensorEnabled;
+            var badge = document.getElementById('pilahIotBadge');
+            if (Store.sorting.autoSensorEnabled) {
+              this.textContent = 'Auto Sensor: On';
+              badge.style.backgroundColor = '#DCFCE7';
+              badge.style.color = '#15803D';
+              badge.innerHTML = '<span class="live-dot"></span> Sensor Aktif';
+              if (iotInterval) clearInterval(iotInterval);
+              iotInterval = setInterval(function () {
+                if (!document.hidden && Store.sorting.autoSensorEnabled && Store.currentPage === 'pilah') {
+                  triggerIoTScan();
+                }
+              }, 5000);
+            } else {
+              this.textContent = 'Auto Sensor: Off';
+              badge.style.backgroundColor = '#F1F5F9';
+              badge.style.color = '#475569';
+              badge.textContent = 'Sensor Siaga';
+              if (iotInterval) { clearInterval(iotInterval); iotInterval = null; }
+            }
+          });
+
+          document.getElementById('pilahToggleFormBtn').addEventListener('click', function () {
+            formEl.classList.toggle('hidden');
+          });
+
+          document.querySelectorAll('.pilah-cat-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              selectedCat = btn.getAttribute('data-pcat');
+              document.querySelectorAll('.pilah-cat-btn').forEach(function (b) {
+                b.classList.remove('is-selected', 'is-selected-yellow');
+              });
+              btn.classList.add(selectedCat === 'organic' ? 'is-selected' : 'is-selected-yellow');
+              renderQuickChips();
+              formErrEl.classList.add('hidden');
+            });
+          });
+
+          formEl.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var nameVal = nameInput.value.trim();
+            var weightVal = Number(weightInput.value);
+            var dateVal = dateInput.value;
+            if (!selectedCat) { formErrEl.textContent = 'Mohon pilih Jenis Sampah (Organik / Anorganik).'; SoundService.play('quiz_wrong'); formErrEl.classList.remove('hidden'); return; }
+            if (!nameVal) { formErrEl.textContent = 'Mohon isi Nama Sampah.'; SoundService.play('quiz_wrong'); formErrEl.classList.remove('hidden'); return; }
+            if (!Number.isFinite(weightVal) || weightVal <= 0) { formErrEl.textContent = 'Berat harus lebih dari 0 kg.'; SoundService.play('quiz_wrong'); formErrEl.classList.remove('hidden'); return; }
+            if (!dateVal) { formErrEl.textContent = 'Tanggal tidak valid.'; SoundService.play('quiz_wrong'); formErrEl.classList.remove('hidden'); return; }
+
+            formErrEl.classList.add('hidden');
+            var created = addRecord({
+              wasteName: nameVal,
+              category: selectedCat,
+              weight: weightVal,
+              date: dateVal,
+              note: noteInput.value.trim()
+            });
+            nameInput.value = '';
+            weightInput.value = '';
+            noteInput.value = '';
+            formEl.classList.add('hidden');
+            if (created) showFeedback('Berhasil mencatat ' + created.weight + ' kg ' + created.wasteName + '.');
+          });
+
+          document.getElementById('pilahGuideOrgBtn').addEventListener('click', function () {
+            Dialog.open('Panduan Sampah Organik', '<ul class="pl-5 m-0 space-y-1.5"><li>Pisahkan dari plastik dan logam.</li><li>Tiriskan sisa makanan berkuah.</li><li>Masukkan ke Tong Hijau bertutup.</li><li>Dapat diolah menjadi kompos sesuai jenis bahan.</li></ul>', [{ label: 'Mengerti', className: 'btn-pill-primary' }]);
+          });
+
+          document.getElementById('pilahGuideInorgBtn').addEventListener('click', function () {
+            Dialog.open('Panduan Sampah Anorganik', '<ul class="pl-5 m-0 space-y-1.5"><li>Kosongkan isi kemasan terlebih dahulu.</li><li>Bilas ringan dan pastikan kering.</li><li>Pisahkan plastik, kertas, dan kaleng ke Tong Kuning.</li><li>Kumpulkan untuk bank sampah atau daur ulang.</li></ul>', [{ label: 'Mengerti', className: 'btn-pill-primary' }]);
+          });
+
+          renderDataViews();
+          renderQuiz();
+        }
+
+        return {
+          init: init,
+          addRecord: addRecord,
+          deleteRecord: deleteRecord,
+          calculateComposition: calculateComposition,
+          renderDataViews: renderDataViews
+        };
+      })();
+
+      /* ==========================================================
+         11. HISTORY & NOTIFICATIONS VIEW (Slide 5)
+         ========================================================== */
+      var HistoryView = (function () {
+        var activeTab = 'notifikasi';
+        var notifFilter = 'all';
+        var actFilter = 'all';
+
+        var contentEl = document.getElementById('historyContentArea');
+        var tabNotif = document.getElementById('histTabNotif');
+        var tabAct = document.getElementById('histTabActivity');
+
+        var NOTIF_FILTERS = [
+          { key: 'all', label: 'Semua' },
+          { key: 'capacity', label: 'Kapasitas' },
+          { key: 'pickup', label: 'Angkut' },
+          { key: 'sorting', label: 'Pilah' },
+          { key: 'system', label: 'Sistem' }
+        ];
+
+        var ACT_FILTERS = [
+          { key: 'all', label: 'Semua' },
+          { key: 'pickup', label: 'Angkut' },
+          { key: 'sorting', label: 'Pilah' }
+        ];
+
+        function typeLabel(t) {
+          return { capacity: 'Kapasitas', pickup: 'Angkut', sorting: 'Pilah', system: 'Sistem' }[t] || 'Sistem';
+        }
+
+        function groupByDate(list) {
+          var groups = {};
+          var today = todayDateStr();
+          var yDate = new Date();
+          yDate.setDate(yDate.getDate() - 1);
+          var yesterday = yDate.toISOString().slice(0, 10);
+
+          list.forEach(function (item) {
+            var d = new Date(item.createdAt);
+            var ds = isNaN(d.getTime()) ? today : d.toISOString().slice(0, 10);
+            var label = ds === today ? 'Hari Ini' : (ds === yesterday ? 'Kemarin' : 'Tanggal Sebelumnya');
+            if (!groups[label]) groups[label] = [];
+            groups[label].push(item);
+          });
+          return groups;
+        }
+
+        function render() {
+          if (activeTab === 'notifikasi') {
+            var all = NotificationService.getAll();
+            var unread = all.filter(function (n) { return !n.isRead; }).length;
+            var filtered = notifFilter === 'all' ? all : all.filter(function (n) { return n.type === notifFilter; });
+
+            contentEl.innerHTML =
+              '<section class="bento-card">' +
+                '<h3 class="text-[19px] font-extrabold text-[#0F172A] m-0">' + (unread > 0 ? unread + ' Notifikasi Baru' : 'Semua pemberitahuan sudah dibaca.') + '</h3>' +
+                '<p class="text-[14px] font-semibold text-[#475569] m-0 mt-0.5 mb-3">Total ' + all.length + ' pemberitahuan</p>' +
+                '<div class="grid grid-cols-2 gap-2">' +
+                  '<button id="hMarkAllBtn" type="button" class="btn-pill-secondary min-h-[48px] text-[13px] px-2">Tandai Semua Dibaca</button>' +
+                  '<button id="hDelAllBtn" type="button" class="btn-pill-danger min-h-[48px] text-[13px] px-2">Hapus Semua</button>' +
+                '</div>' +
+              '</section>' +
+              '<div class="scroll-light-x flex gap-2 overflow-x-auto pb-1.5">' +
+                NOTIF_FILTERS.map(function (f) {
+                  return '<button type="button" class="filter-chip ' + (notifFilter === f.key ? 'is-active' : '') + '" data-hnf="' + f.key + '">' + f.label + '</button>';
+                }).join('') +
+              '</div>' +
+              (filtered.length === 0
+                ? '<div class="bento-card text-center py-7"><h4 class="text-[19px] font-extrabold text-[#0F172A] m-0">Belum Ada Notifikasi</h4><p class="text-[15px] text-[#475569] m-0 mt-1">Jika ada informasi penting, pemberitahuan akan muncul di sini.</p></div>'
+                : filtered.map(function (n) {
+                    return '<button type="button" class="list-item-card ' + (n.isRead ? 'is-read' : 'is-unread') + '" data-hnid="' + escapeHtml(n.id) + '">' +
+                      '<div class="flex-1 min-w-0">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                          '<strong class="text-[16px] text-[#0F172A] truncate">' + escapeHtml(n.title) + '</strong>' +
+                          (!n.isRead ? '<span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] shrink-0"></span>' : '') +
+                        '</div>' +
+                        '<p class="text-[14px] text-[#475569] m-0 mt-0.5">' + escapeHtml(n.message) + '</p>' +
+                        '<span class="block text-[12px] font-bold text-[#64748B] mt-1">' + formatDateTime(n.createdAt) + ' • ' + typeLabel(n.type) + '</span>' +
+                      '</div>' +
+                    '</button>';
+                  }).join(''));
+
+            document.getElementById('hMarkAllBtn').addEventListener('click', function () {
+              NotificationService.markAllAsRead();
+              render();
+            });
+            document.getElementById('hDelAllBtn').addEventListener('click', function () {
+              if (all.length === 0) return;
+              Dialog.open('Hapus Semua Notifikasi?', '<p class="m-0">Daftar notifikasi akan dihapus. Riwayat aktivitas Anda tetap tersimpan aman.</p>', [
+                { label: 'Batal', className: 'btn-pill-secondary' },
+                { label: 'Ya, Hapus Semua', className: 'btn-pill-danger', onClick: function () { NotificationService.deleteAll(); render(); } }
+              ]);
+            });
+            contentEl.querySelectorAll('[data-hnf]').forEach(function (b) {
+              b.addEventListener('click', function () { notifFilter = b.getAttribute('data-hnf'); render(); });
+            });
+            contentEl.querySelectorAll('[data-hnid]').forEach(function (b) {
+              b.addEventListener('click', function () {
+                var id = b.getAttribute('data-hnid');
+                var item = all.find(function (x) { return x.id === id; });
+                if (!item) return;
+                NotificationService.markAsRead(id);
+                render();
+                Dialog.open(item.title, '<p class="m-0 mb-2">' + escapeHtml(item.message) + '</p><p class="text-[13px] font-bold text-[#64748B] m-0">Kategori: ' + typeLabel(item.type) + ' • ' + formatDateTime(item.createdAt) + '</p>', [{ label: 'Tutup', className: 'btn-pill-primary' }]);
+              });
+            });
+          } else {
+            var allAct = ActivityService.getAll();
+            var sum = ActivityService.calculateSummary();
+            var filtAct = actFilter === 'all' ? allAct : allAct.filter(function (a) { return a.type === actFilter; });
+            var grouped = groupByDate(filtAct);
+
+            contentEl.innerHTML =
+              '<section class="bento-card">' +
+                '<h3 class="text-[20px] font-extrabold text-[#0F172A] m-0">Riwayat Aktivitas</h3>' +
+                '<p class="text-[14px] text-[#475569] m-0 mt-0.5 mb-3">Pantau aktivitas pengelolaan sampah Anda.</p>' +
+                '<div class="grid grid-cols-3 gap-2 text-center">' +
+                  '<div class="rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-2.5"><strong class="text-[19px] text-[#15803D] tabular-nums">' + sum.completedPickups + '</strong><span class="block text-[11px] font-bold text-[#475569]">Angkut Selesai</span></div>' +
+                  '<div class="rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-2.5"><strong class="text-[19px] text-[#15803D] tabular-nums">' + sum.totalSortedWeight + ' kg</strong><span class="block text-[11px] font-bold text-[#475569]">Sampah Pilah</span></div>' +
+                  '<div class="rounded-2xl bg-[#F8FAFC] border border-[#CBD5E1] p-2.5"><strong class="text-[19px] text-[#15803D] tabular-nums">' + sum.totalActivities + '</strong><span class="block text-[11px] font-bold text-[#475569]">Total Aktivitas</span></div>' +
+                '</div>' +
+              '</section>' +
+              '<div class="flex gap-2">' +
+                ACT_FILTERS.map(function (f) {
+                  return '<button type="button" class="filter-chip ' + (actFilter === f.key ? 'is-active' : '') + '" data-haf="' + f.key + '">' + f.label + '</button>';
+                }).join('') +
+              '</div>' +
+              (filtAct.length === 0
+                ? '<div class="bento-card text-center py-7"><h4 class="text-[19px] font-extrabold text-[#0F172A] m-0">Belum Ada Riwayat</h4><p class="text-[15px] text-[#475569] m-0 mt-1">Aktivitas Anda akan tercatat di sini setelah mulai menggunakan TANKsampah.</p></div>'
+                : Object.keys(grouped).map(function (label) {
+                    return '<div class="flex flex-col gap-2">' +
+                      '<h4 class="text-[14px] font-extrabold text-[#475569] m-0 px-1">' + label + '</h4>' +
+                      grouped[label].map(function (item) {
+                        var badgeBg = item.status === 'Dibatalkan' ? '#FEE2E2' : (item.status === 'Dalam proses' ? '#FFEDD5' : '#DCFCE7');
+                        var badgeCol = item.status === 'Dibatalkan' ? '#DC2626' : (item.status === 'Dalam proses' ? '#EA5808' : '#15803D');
+                        return '<button type="button" class="list-item-card is-read" data-haid="' + escapeHtml(item.id) + '">' +
+                          '<div class="flex-1 min-w-0">' +
+                            '<div class="flex items-center justify-between gap-2">' +
+                              '<strong class="text-[16px] text-[#0F172A] truncate">' + escapeHtml(item.title) + '</strong>' +
+                              '<span class="px-2.5 py-0.5 rounded-full text-[12px] font-extrabold shrink-0" style="background:' + badgeBg + ';color:' + badgeCol + '">' + escapeHtml(item.status) + '</span>' +
+                            '</div>' +
+                            '<p class="text-[14px] text-[#475569] m-0 mt-0.5">' + escapeHtml(item.description) + '</p>' +
+                            '<span class="block text-[12px] font-bold text-[#64748B] mt-1">' + formatDateTime(item.createdAt) + '</span>' +
+                          '</div>' +
+                        '</button>';
+                      }).join('') +
+                    '</div>';
+                  }).join(''));
+
+            contentEl.querySelectorAll('[data-haf]').forEach(function (b) {
+              b.addEventListener('click', function () { actFilter = b.getAttribute('data-haf'); render(); });
+            });
+            contentEl.querySelectorAll('[data-haid]').forEach(function (b) {
+              b.addEventListener('click', function () {
+                var item = allAct.find(function (x) { return x.id === b.getAttribute('data-haid'); });
+                if (!item) return;
+                var rows = '<p class="m-0 mb-1.5"><strong>Deskripsi:</strong> ' + escapeHtml(item.description) + '</p>' +
+                           '<p class="m-0 mb-1.5"><strong>Status:</strong> ' + escapeHtml(item.status) + '</p>' +
+                           '<p class="m-0 mb-1.5"><strong>Waktu:</strong> ' + formatDateTime(item.createdAt) + '</p>';
+                if (item.details && item.details.orderId) rows += '<p class="m-0"><strong>ID Pesanan:</strong> ' + escapeHtml(item.details.orderId) + '</p>';
+                if (item.details && item.details.weight) rows += '<p class="m-0"><strong>Berat:</strong> ' + escapeHtml(item.details.weight) + ' kg</p>';
+                Dialog.open(item.title, rows, [{ label: 'Tutup', className: 'btn-pill-primary' }]);
+              });
+            });
+          }
+        }
+
+        function init() {
+          tabNotif.addEventListener('click', function () {
+            activeTab = 'notifikasi';
+            tabNotif.classList.add('is-active'); tabNotif.setAttribute('aria-selected', 'true');
+            tabAct.classList.remove('is-active'); tabAct.setAttribute('aria-selected', 'false');
+            render();
+          });
+          tabAct.addEventListener('click', function () {
+            activeTab = 'riwayat';
+            tabAct.classList.add('is-active'); tabAct.setAttribute('aria-selected', 'true');
+            tabNotif.classList.remove('is-active'); tabNotif.setAttribute('aria-selected', 'false');
+            render();
+          });
+
+          EventBus.on('notification:created', function () {
+            if (Store.currentPage === 'history' && activeTab === 'notifikasi') render();
+          });
+        }
+
+        return { init: init, render: render };
+      })();
+
+      /* ==========================================================
+         12. ROUTER (Single Navigation System for 5 Slides)
+         ========================================================== */
+      var Router = (function () {
+        var views = {
+          splash: document.getElementById('view-splash'),
+          home: document.getElementById('view-home'),
+          angkut: document.getElementById('view-angkut'),
+          pilah: document.getElementById('view-pilah'),
+          history: document.getElementById('view-history')
+        };
+        var bottomNav = document.getElementById('appBottomNav');
+        var navBtns = document.querySelectorAll('#appBottomNav .nav-item');
+
+        function go(pageId) {
+          if (!views[pageId]) return;
+          Store.currentPage = pageId;
+
+          Object.keys(views).forEach(function (k) {
+            views[k].classList.toggle('is-active', k === pageId);
+          });
+
+          if (pageId === 'splash') {
+            bottomNav.classList.add('hidden');
+          } else {
+            bottomNav.classList.remove('hidden');
+          }
+
+          var navActiveKey = pageId === 'history' ? 'home' : pageId;
+          navBtns.forEach(function (btn) {
+            var match = btn.getAttribute('data-route') === navActiveKey;
+            btn.classList.toggle('is-active', match);
+            if (match) btn.setAttribute('aria-current', 'page');
+            else btn.removeAttribute('aria-current');
+          });
+
+          SoundService.syncToggleButtons();
+          if (pageId === 'history') HistoryView.render();
+          if (pageId === 'pilah') SortingService.renderDataViews();
+          if (pageId === 'angkut') PickupService.render();
+          if (pageId === 'home') CapacityService.render(false);
+        }
+
+        function init() {
+          navBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              go(btn.getAttribute('data-route'));
+            });
+          });
+          document.getElementById('homeCallPickupBtn').addEventListener('click', function () { go('angkut'); });
+          document.getElementById('homeBentoPickup').addEventListener('click', function () { go('angkut'); });
+          document.getElementById('homeBentoSorting').addEventListener('click', function () { go('pilah'); });
+          document.getElementById('homeBellBtn').addEventListener('click', function () { go('history'); });
+          document.getElementById('historyBackBtn').addEventListener('click', function () { go('home'); });
+        }
+
+        return { init: init, go: go };
+      })();
+
+      /* ==========================================================
+         13. SPLASH ANIMATION CONTROLLER (Smooth WAAPI Leaf Fall)
+         ========================================================== */
+      var SplashController = (function () {
+        var EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+        var splashEl = document.getElementById('view-splash');
+        var leaf = document.getElementById('splashLeaf');
+        var word = document.getElementById('splashWordmark');
+        var tag = document.getElementById('splashTagline');
+
+        function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+
+        function buildLeafFrames(startY) {
+          var N = 120;
+          var fall = 1500;
+          var settle = 380;
+          var total = fall + settle;
+          var frames = [];
+          for (var i = 0; i <= N; i++) {
+            var t = (i / N) * total;
+            var x = 0, y = 0, r = 0, sx = 1, sy = 1, o = 1;
+            if (t <= fall) {
+              var u = t / fall;
+              var p = 0.3 * u + 0.7 * (1 - Math.cos(Math.PI * u)) / 2;
+              var env = Math.pow(1 - u, 1.4);
+              var w = 2 * Math.PI * 1.25 * u;
+              x = 30 * env * Math.sin(w);
+              y = startY * (1 - p) - 6 * env * Math.pow(Math.sin(w), 2);
+              r = 22 * Math.pow(1 - u, 1.2) * Math.cos(w);
+              o = u < 0.12 ? easeOutCubic(u / 0.12) : 1;
+            } else {
+              var s = (t - fall) / settle;
+              y = i === N ? 0 : 5 * Math.exp(-3.2 * s) * Math.sin(2 * Math.PI * 1.15 * s);
+              sy = 1 - 0.012 * y;
+              sx = 1 + 0.008 * y;
+            }
+            frames.push({
+              offset: i / N,
+              opacity: o,
+              transform: 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) rotate(' + r.toFixed(2) + 'deg) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')'
+            });
+          }
+          return frames;
+        }
+
+        function runOnce(onComplete) {
+          if (!leaf.animate || prefersReducedMotion()) {
+            [leaf, word, tag].forEach(function (el) { el.style.opacity = '1'; });
+            setTimeout(function () {
+              splashEl.classList.add('is-leaving');
+              setTimeout(onComplete, 250);
+            }, 600);
+            return;
+          }
+
+          var leafTop = leaf.getBoundingClientRect().top - splashEl.getBoundingClientRect().top;
+          var startY = -(leafTop + leaf.offsetHeight * 0.55);
+
+          // Plays gentle whoosh only if user already interacted (respects autoplay policy)
+          setTimeout(function () { SoundService.play('whoosh'); }, 150);
+
+          var anims = [
+            leaf.animate(buildLeafFrames(startY), { duration: 1880, delay: 120, easing: 'linear', fill: 'both' }),
+            word.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 420, delay: 1750, easing: EASE, fill: 'both' }),
+            tag.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 420, delay: 2100, easing: EASE, fill: 'both' })
+          ];
+
+          Promise.all(anims.map(function (a) { return a.finished; })).then(function () {
+            setTimeout(function () {
+              splashEl.classList.add('is-leaving');
+              setTimeout(onComplete, 320);
+            }, 350);
+          }).catch(onComplete);
+        }
+
+        return { runOnce: runOnce };
+      })();
+
+      /* ==========================================================
+         14. APP BOOTSTRAP
+         ========================================================== */
+      var App = {
+        init: function () {
+          Router.init();
+          SoundService.init();
+          NotificationService.updateBadge();
+          CapacityService.init();
+          PickupService.init();
+          SortingService.init();
+          HistoryView.init();
+
+          // Run Splash Screen once on launch, then enter Homepage & start IoT Capacity timer
+          SplashController.runOnce(function () {
+            Router.go('home');
+            CapacityService.start();
+          });
+        }
+      };
+
+      // Expose clean unified namespace for QA & debugging
+      window.TANKsampahApp = {
+        Store: Store,
+        Router: Router,
+        StorageService: StorageService,
+        SoundService: SoundService,
+        NotificationService: NotificationService,
+        ActivityService: ActivityService,
+        CapacityService: CapacityService,
+        PickupService: PickupService,
+        SortingService: SortingService
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', App.init);
+      } else {
+        App.init();
+      }
+    })();
+  </script>
+</body>
+</html>
